@@ -1,2 +1,4 @@
+*.pdb
+*.lib
 __pycache__/
 *.pyc
