@@ -1,0 +1,5 @@
+EXPORTS
+    DirectInput8Create
+    DllCanUnloadNow
+    DllGetClassObject
+    TW_RealDirectInput8Create
