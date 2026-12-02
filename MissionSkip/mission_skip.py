@@ -467,6 +467,23 @@ def learn_rule(before_image, after_image):
         "created": int(time.time()),
     }
 
+def _rule_already_applied(image, rule):
+    """True when the save already holds the taught end state (flags region
+    equals the taught 'after' hex and every record's 'after' bytes match)."""
+    try:
+        flags_after = bytes.fromhex(rule.get("flags_after_hex", ""))
+        frame = int(rule.get("frame", 0))
+        if flags_after and bytes(image[frame:frame + len(flags_after)]) != flags_after:
+            return False
+        for rec in rule.get("records", []):
+            off = int(rec["offset"])
+            after = bytes.fromhex(rec["after"])
+            if bytes(image[off:off + len(after)]) != after:
+                return False
+        return True
+    except Exception:
+        return False
+
 def apply_rule(image, rule, mode="all"):
     """Apply a rule built by learn_rule to a plain image, returning the new
     image. Every write is verified against the taught 'before' bytes; any
@@ -477,6 +494,9 @@ def apply_rule(image, rule, mode="all"):
     current_mission = image_mission(image)
     taught_mission = rule.get("before_mission", "")
     if current_mission != taught_mission:
+        if current_mission == (rule.get("after_mission") or None) and _rule_already_applied(image, rule):
+            raise SkipAlreadyApplied(
+                "the taught end state is already present in this save - nothing to do")
         raise SkipNotReady(
             "this rule was taught on mission %r; this save is on %r - refusing. "
             "Teach a rule for this mission first (python mission_skip.py --learn before.json after.json)." % (
@@ -488,13 +508,24 @@ def apply_rule(image, rule, mode="all"):
     flags_after = bytes.fromhex(rule["flags_after_hex"])
     new_image = bytearray(image[:frame] + flags_after + image[-4:])   # CRC recomputed by tc01_pack_image
     # opaque record region: verify before-bytes, then write after-bytes
-    for rec in rule.get("records", []):
+    records = rule.get("records", [])
+    mismatch = None
+    for rec in records:
         off = int(rec["offset"])
         before = bytes.fromhex(rec["before"])
-        after = bytes.fromhex(rec["after"])
         if bytes(new_image[off:off + len(before)]) != before:
-            raise SkipNotReady(
-                "record at 0x%x does not match the taught 'before' bytes - refusing to apply anything" % off)
+            mismatch = (off, before, bytes.fromhex(rec["after"]))
+            break
+    if mismatch is not None:
+        if _rule_already_applied(image, rule):
+            raise SkipAlreadyApplied(
+                "the taught end state is already present in this save - nothing to do")
+        off = mismatch[0]
+        raise SkipNotReady(
+            "record at 0x%x does not match the taught 'before' bytes - refusing to apply anything" % off)
+    for rec in records:
+        off = int(rec["offset"])
+        after = bytes.fromhex(rec["after"])
         new_image[off:off + len(after)] = after
     # fixup table: adopt the taught absolute (payload-relative) pointers for
     # slots that point at/past the flag frame; earlier slots point into the
@@ -759,6 +790,9 @@ MISSIONSKIP_KEY = "MissionSkip"   # profile key; not a client data bag, the game
 class SkipNotReady(ValueError):
     """The save container format is not (yet) understood - refuse to write."""
 
+class SkipAlreadyApplied(SkipNotReady):
+    """The taught 'after' state is already present - nothing to do."""
+
 def _decode_container(text):
     """text -> (encoding_name, plain_image). Raises SkipNotReady.
 
@@ -952,14 +986,22 @@ def skip_blobs(blobs, data, mode="all", rule=None):
     out = {}
     persisted = {}
     rule_applied = False
+    oneshot = bool(rule and rule.get("oneshot"))
     for field, (encoding, blob, how) in detections.items():
         if how[0] == "learned":
-            new_blob = apply_rule(blob, how[1], mode)   # raises; aborts before any write
+            try:
+                new_blob = apply_rule(blob, how[1], mode)   # raises; aborts before any write
+            except SkipAlreadyApplied as exc:
+                out[field] = (value, ["already applied - nothing to do (%s)" % exc])
+                continue
             notes = ["learned rule applied (mission %r -> %r)" % (
                 how[1].get("before_mission"), how[1].get("after_mission"))]
+            if oneshot:
+                notes.append("oneshot - not persisted; F11 can grant it again after a fresh play captures a new pair")
             out[field] = (_encode_container(encoding, new_blob), notes)
-            persisted[field] = ["learned"]
-            rule_applied = True
+            if not oneshot:
+                persisted[field] = ["learned"]
+                rule_applied = True
         else:
             new_blob, notes = _apply_targets(blob, how[1], mode)
             out[field] = (_encode_container(encoding, new_blob),
@@ -1075,6 +1117,8 @@ def do_learn(args):
         return 2
     rule["taught_with"] = {"before": os.path.abspath(before_path),
                            "after": os.path.abspath(after_path)}
+    if getattr(args, "oneshot", False):
+        rule["oneshot"] = True
     out = args.rule or learned_rule_path(find_state_file(args.state))
     with open(out, "w", encoding="utf-8") as handle:
         json.dump(rule, handle, indent=1)
@@ -1089,6 +1133,8 @@ def do_learn(args):
     if rule["hashes_removed"]:
         print("  removed: %s" % ", ".join(rule["hashes_removed"]))
     print("  record offsets changed: %s" % (", ".join("0x%x" % r["offset"] for r in rule["records"]) or "(none)"))
+    if rule.get("oneshot"):
+        print("oneshot rule: the grant is NOT persisted - each application needs the save to still hold the taught 'before' bytes")
     print("the skip can now be applied: python mission_skip.py --skip --state <that save> [--yes]")
     return 0
 
@@ -1118,6 +1164,13 @@ def do_skip(args):
         results[field] = (blobs[field], new_value, notes)
     if not results:
         print("Nothing to do - no saved game data in this profile yet.")
+        return 0
+    already = all(newv == blobs[field] for field, (_o, newv, _n) in results.items())
+    if already:
+        print("Already applied - nothing to do (the taught end state is already present; no write made)")
+        for field, (_o, _n2, notes) in results.items():
+            for note in notes:
+                print("    %s: %s" % (field, note))
         return 0
     if not args.yes:
         print("dry run - pass --yes to write (a one-time backup is kept as <state>.mission-skip-backup)")
@@ -1206,6 +1259,8 @@ def main():
     ap.add_argument("--learn", nargs=2, metavar=("BEFORE", "AFTER"),
                     help="learn the mission-completion rule by diffing two state.json files (before/after completing the mission once)")
     ap.add_argument("--rule", default=None, help="path for the learned rule file (default: next to --state)")
+    ap.add_argument("--oneshot", action="store_true",
+                    help="with --learn: teach a one-shot rule (apply on demand, never persisted - F11 re-reads it each time)")
     ap.add_argument("--skip", action="store_true", help="skip prologue, tutorials and the current mission")
     ap.add_argument("--tutorials-only", action="store_true", help="with --skip: tutorials and prologue only")
     ap.add_argument("--yes", action="store_true", help="write the changes (default is a dry run)")

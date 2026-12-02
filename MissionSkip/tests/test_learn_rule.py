@@ -147,6 +147,23 @@ def main():
     final_value = ms.apply_to_blob(new_value, state, "all", "gamestate")
     report("autosave re-apply is a no-op on an already-patched blob", final_value == new_value)
 
+    print("oneshot rules (e.g. a turf-raid grant)")
+    oneshot_rule = dict(rule, oneshot=True, after_mission=rule["before_mission"])
+    value = ms._bytes_to_bytelist(ms.tc01_pack_image(before))
+    state = {"gamestate": value, "gameplaystate": ""}
+    out = ms.skip_blobs({"gamestate": value}, state, "all", rule=oneshot_rule)
+    new_value, notes = out["gamestate"]
+    report("oneshot applies the grant", new_value != value)
+    report("oneshot notes say not persisted", any("oneshot" in n for n in notes))
+    report("oneshot does NOT persist anything in the profile", ms.MISSIONSKIP_KEY not in state)
+    applied_info = ms.tc01_probe(ms._bytelist_to_bytes(new_value), strict=True)
+    report("oneshot output verifies (CRC ok)", applied_info["crc_ok"])
+    out2 = ms.skip_blobs({"gamestate": new_value}, state, "all", rule=oneshot_rule)
+    new_value2, notes2 = out2["gamestate"]
+    report("oneshot re-apply is a safe no-op", new_value2 == new_value
+           and any("already applied" in n for n in notes2))
+    report("oneshot re-apply still persists nothing", ms.MISSIONSKIP_KEY not in state)
+
     print("learn from a real (read-only) pair of saves, if present")
     real_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "work", "real")
     path_a = os.path.join(real_dir, "state.json")

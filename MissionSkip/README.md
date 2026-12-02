@@ -166,6 +166,13 @@ python MissionSkip\mission_skip.py --clear       # remove the persisted skip
 
 ## Limits (read me)
 
+- **One-shot rules (e.g. a single turf raid) are taught the same way** — with
+  `--learn ... --oneshot`. Unlike a mission skip, a one-shot rule is **not**
+  persisted in the profile: it applies once, and only to a save that still
+  holds the taught "before" bytes. Press F11 after playing the action once
+  and the tool reports it as already applied instead of granting it twice.
+  There is no always-available "+1 raid / +5000" button: each in-game delta
+  is taught from one real sample, and applying it elsewhere is refused.
 - **The skip is taught, not guessed — one before/after pair per mission.**
   `--learn` needs a `state.json` from before and after the mission completes;
   it refuses to learn from incomparable saves (different flag-frame offset,
@@ -197,4 +204,28 @@ python MissionSkip\mission_skip.py --skip --state <your live state.json> --yes
 `work/mission-skip-rule.json` — uncommitted, and regenerable at any time with
 the first command.) To skip a *later* mission, repeat the `--learn` step with
 that mission's own before/after pair.
+
+## One-shot grants (recorded in-game actions, e.g. a turf raid)
+
+Doing a turf raid changed exactly five counters in the save — raid counters
+`+1`, `+5000` at one offset and `150 -> 124` at another — with **no** flag or
+mission changes. To teach a one-shot rule for that single action:
+
+```
+python MissionSkip\mission_skip.py --learn before.json after.json --state <write target> --rule turf-raid-rule.json --oneshot
+copy <your pre-action state.json> <live state.json>   # only if you want the grant again
+copy turf-raid-rule.json <live folder>\mission-skip-rule.json
+:: in game, press F11 — the save is rewritten as if the action had happened
+```
+
+Notes that matter:
+
+- A one-shot rule is **not** persisted in the profile; the F11 handler loads
+  `mission-skip-rule.json` next to the live `state.json` each time. Swap the
+  file back to the mission-completion rule (or delete it) when you're done.
+- The grant only fires on a save holding the taught "before" bytes. If you
+  already did the action (like the raid that produced `state-3.json`), the
+  tool reports it as already applied and writes nothing.
+- There is no "repeatable +5000" mode: one sample can only prove one delta,
+  and the tool never applies it twice or to a save it wasn't taught on.
 
