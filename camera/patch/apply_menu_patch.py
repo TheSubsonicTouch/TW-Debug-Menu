@@ -1,0 +1,187 @@
+"""Apply the "Attach to the player" feature to a FreeCam source checkout.
+
+    python camera/patch/apply_menu_patch.py /path/to/TW_FreeCamera [--dry-run]
+
+Writes into <checkout>/FreeCam/menu (the debug menu build, the one that is shipped as
+dinput8.dll):
+
+    freecam_bus.h/.c            new      the menu <-> camera hand-over
+    freecam_attach_menu.h/.cpp  new      the row, its switch and its status line
+    freecam_attach_menu_core.cpp new     AddAttachRow / SyncAttachRow, menu-model only
+    freecam.h/.c                patched  fc_attach / fc_attached / fc_attach_pose
+    freecam_game.h/.cpp         patched  the hotkey, the bus, the eye, the accessor
+    menu_core.h                 patched  Menu::findItem
+    menu_core.cpp               patched  the row, and one sync call a frame
+    win_menu.cpp                patched  the sync call, and the status line on any row
+
+and prints the two lines build_menu.sh needs (see camera/docs/INTEGRATION.md).
+
+The patches are context diffs made against the published TW_FreeCamera sources, so a
+checkout that already has them is reported and skipped rather than patched twice. Anything
+that does not apply cleanly is reported, not forced: this never writes a file it could not
+put together, and --dry-run writes nothing at all.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, ".."))
+SRC = os.path.join(ROOT, "src")
+UPSTREAM = os.path.join(HERE, "upstream")
+
+# new file -> where it goes, relative to <checkout>/FreeCam/menu
+COPY = {
+    os.path.join(SRC, "freecam_bus.h"): "freecam_bus.h",
+    os.path.join(SRC, "freecam_bus.c"): "freecam_bus.c",
+    os.path.join(HERE, "freecam_attach_menu.h"): "freecam_attach_menu.h",
+    os.path.join(HERE, "freecam_attach_menu.cpp"): "freecam_attach_menu.cpp",
+    os.path.join(HERE, "freecam_attach_menu_core.cpp"): "freecam_attach_menu_core.cpp",
+    os.path.join(SRC, "freecam.h"): "../src/freecam.h",
+    os.path.join(SRC, "freecam.c"): "../src/freecam.c",
+    os.path.join(SRC, "test_freecam.c"): "../src/test_freecam.c",
+}
+
+# patch file -> (what it changes, a line only the patched version has). The marker is how
+# a checkout that was patched before is recognised: applying again would only be refused.
+PATCH = {
+    os.path.join(UPSTREAM, "0002-freecam_game.h-attach.patch"):
+        ("freecam_game.h", "FreeCamSetAttached"),
+    os.path.join(UPSTREAM, "0003-freecam_game.cpp-attach.patch"):
+        ("freecam_game.cpp", "fc_bus_take_request"),
+}
+
+# Lines inserted into the menu's own sources, each as (file, the line to put it after,
+# the lines to add after it). The targets are the "patched" sources: build_menu.sh copies
+# those over the checkout's own copies before it compiles, so they are the ones that end
+# up in the DLL. Every insert names its own feature on its first line, which is also what
+# makes a second run a no-op.
+EDITS = [
+    # menu_core.h: a row lookup, so the switch can follow the camera every frame
+    ("patched/menu_core.h",
+     "    const std::vector<MenuItem>& items() const { return items_; }",
+     ["",
+      "    // The row with this label, or nullptr. Used by the attach row, whose switch is",
+      "    // put back to what the camera says once a frame.",
+      "    MenuItem* findItem(const std::string& label) {",
+      "        for (MenuItem& it : items_)",
+      "            if (it.label == label) return &it;",
+      "        return nullptr;",
+      "    }"]),
+    # menu_core.cpp: the include that makes the call below work
+    ("patched/menu_core.cpp",
+     '#include "menu_core.h"',
+     ["",
+      '#include "freecam_attach_menu.h"']),
+    # menu_core.cpp: the row, right after "Free Camera"
+    ("patched/menu_core.cpp",
+     "    menu.addItem(freecam);",
+     ["",
+      "    // Attach to the player: the camera rides on their eyes instead of flying.",
+      "    tw::menu::AddAttachRow(menu);"]),
+    # win_menu.cpp: the switch follows the camera, once a frame before input is handled
+    ("patched/win_menu.cpp",
+     "void renderFrame() {",
+     ["    // The attach row shows what the camera says, not the last click: a camera that let",
+      "    // go on its own (F10, a car, free cam switched off) puts the row back to off here.",
+      "    tw::menu::SyncAttachRow(g_menu);"]),
+]
+
+
+def say(msg):
+    print(msg)
+
+
+def main(argv):
+    if len(argv) < 2:
+        say(__doc__)
+        return 2
+    checkout = os.path.abspath(argv[1])
+    dry = "--dry-run" in argv
+    menu = os.path.join(checkout, "FreeCam", "menu")
+    if not os.path.isdir(menu):
+        say("%s does not look like a TW_FreeCamera checkout (no FreeCam/menu)" % checkout)
+        return 2
+    if not shutil.which("patch"):
+        say("the patch program is not installed (apt install patch); nothing was written")
+        return 2
+
+    problems = []
+
+    # 1. new files
+    for src, dest in sorted(COPY.items()):
+        target = os.path.normpath(os.path.join(menu, dest))
+        same = os.path.isfile(target) and open(target, "rb").read() == open(src, "rb").read()
+        say("%s %s" % ("same " if same else "copy ", target))
+        if not same and not dry:
+            shutil.copyfile(src, target)
+
+    # 2. the two patched camera files
+    for path, (rel, marker) in sorted(PATCH.items()):
+        target = os.path.normpath(os.path.join(menu, rel))
+        if os.path.isfile(target) and marker in open(target, errors="replace").read():
+            say("skip  %s (already patched)" % rel)
+            continue
+        probe = subprocess.run(["patch", "-p1", "--dry-run", "--forward", "-i", path],
+                               cwd=checkout, capture_output=True, text=True)
+        if probe.returncode != 0:
+            out = (probe.stdout + probe.stderr).strip().splitlines()
+            say("FAIL  %s: %s" % (rel, out[-1] if out else "does not apply"))
+            problems.append(rel)
+            continue
+        say("patch %s" % rel)
+        if not dry:
+            subprocess.run(["patch", "-p1", "--forward", "-i", path], cwd=checkout,
+                           capture_output=True, text=True)
+
+    # 3. the lines in the menu's own sources.
+    #
+    # The menu's files are mixed: most lines are LF, a few came from an editor that wrote
+    # CRLF. So the anchor is matched as a whole line with either ending, and the insertion
+    # takes that line's ending. The first line of an insertion is its signature: if it is
+    # already in the file, this run has nothing to do there.
+    for rel, anchor, insert in EDITS:
+        target = os.path.normpath(os.path.join(menu, rel))
+        if not os.path.isfile(target):
+            say("FAIL  %s is not there" % rel)
+            problems.append(rel)
+            continue
+        text = open(target, newline="").read()
+        signature = next((ln for ln in insert if ln.strip() and not ln.strip().startswith("//")), "")
+        if signature and signature in text:
+            say("skip  %s (already there)" % rel)
+            continue
+        pattern = re.compile(r"^" + re.escape(anchor) + r"(?=\r?\n)", re.MULTILINE)
+        hits = list(pattern.finditer(text))
+        if len(hits) != 1:
+            say("FAIL  %s: the line to put it after is in the file %d time(s), expected once"
+                % (rel, len(hits)))
+            problems.append(rel)
+            continue
+        match = hits[0]
+        end_of_line = text.find("\n", match.end()) + 1
+        newline = "\r\n" if text[match.end():end_of_line] == "\r\n" else "\n"
+        say("edit  %s" % rel)
+        if not dry:
+            addition = "".join(ln + newline for ln in insert)
+            with open(target, "w", newline="") as fh:
+                fh.write(text[:end_of_line] + addition + text[end_of_line:])
+
+    # 4. what build_menu.sh has to compile and link
+    say("")
+    say("build_menu.sh: add these to the compile list (all three are new):")
+    say("    freecam_bus.c  freecam_attach_menu.cpp  freecam_attach_menu_core.cpp")
+    say("and to the link line: -I. so freecam_attach_menu.h is found next to the sources.")
+    if problems:
+        say("")
+        say("%d file(s) could not be patched: %s" % (len(problems), ", ".join(problems)))
+        return 1
+    say("")
+    say("done%s" % (" (dry run: nothing written)" if dry else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

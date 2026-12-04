@@ -1,0 +1,439 @@
+--- a/FreeCam/menu/freecam_game.cpp
++++ b/FreeCam/menu/freecam_game.cpp
+@@ -64,6 +64,7 @@
+ }
+ 
+ #include "freecam_game.h"
++#include "freecam_bus.h"
+ #include "log.h"
+ 
+ namespace tw {
+@@ -194,6 +195,25 @@
+ // the fresh answer the view detour hands out
+ fc_mat g_viewOut;
+ 
++// Attached to the player: the eye and the look the accessor is answering with. The
++// accessor is the only place that sees the pose the renderer is about to draw, and it
++// is asked several times a frame, so it is where the attached pose is taken from - not
++// the tick, which has no better answer and a whole millisecond of lag.
++bool      g_eyeValid = false;
++// Two buffers and a published index, because the eye is written on the camera thread and
++// read in the accessor, which the renderer calls on its own thread mid-frame. The writer
++// fills the buffer that is not published and flips the index afterwards, so a reader
++// always has a whole matrix, never half of one:
++//
++//     writer: g_eyeWorld[next = published ^ 1] = pose;  published = next;
++//     reader: pose = g_eyeWorld[published];
++fc_mat    g_eyeWorld[2];     // the player's own camera world matrix, read as it is
++volatile LONG g_eyeSlot = 0; // which of the two is complete
++fc_mat    g_attachMirror;    // the same eye at the moment it was attached to the player
++bool      g_haveMirror = false;    // the mirror is a pose, not a zeroed struct
++LONG      g_attachedAnswers = 0;   // accessor answers that were the attached pose
++float     g_attachShift = 0.0f;    // pull back along the look, in metres; 0 = at the eye
++
+ Probe     g_probes[kProbeSlots] = {};
+ uintptr_t g_scanAddr = 0x10000;
+ int       g_scanPasses = 0;
+@@ -743,6 +763,28 @@
+ // every call while free cam is off, go to the untouched original.
+ extern "C" void *FreeCamViewAccessor(void *self) {
+     InterlockedIncrement(&g_accessorCalls);
++    if (g_live && fc_attached(&g_state) && self && self == g_cam.obj &&
++        (g_eyeValid || g_haveMirror)) {
++        // Attached: the matrix handed back is the player's own pose, copied out of the
++        // slot the game just wrote it to and read here, at the moment of the question.
++        // Rebuilding it from the cached angles would be a frame behind on every turn;
++        // this is the pose the renderer was about to draw, and it is used as it is.
++        //
++        // In a frame where the game has not written its camera yet (the first frame of an
++        // attachment, or a loading pause) the anchor is the last pose that was read
++        // instead. Answering with the flight pose there would throw the picture across
++        // the map for one frame, which is exactly the kind of jolt this feature exists
++        // to avoid.
++        fc_mat world = g_eyeValid ? g_eyeWorld[g_eyeSlot] : g_attachMirror;
++        if (g_cam.transposed) fc_mat_transpose(&world, &g_viewOut);
++        else g_viewOut = world;
++        if (fc_mat_valid(&g_viewOut)) {
++            InterlockedIncrement(&g_accessorAnswers);
++            InterlockedIncrement(&g_attachedAnswers);
++            TouchProbe(self, g_cam.obj + g_cam.viewOff);
++            return &g_viewOut;
++        }
++    }
+     if (g_live && self && self == g_cam.obj) {
+         fc_mat view;
+         fc_mat_from_pose(&view, g_state.pos, g_state.yaw, g_state.pitch, g_cam.viewSign);
+@@ -1028,7 +1070,7 @@
+     float pos[3], yaw = 0.0f, pitch = 0.0f;
+     fc_mat world, flipped;
+ 
+-    if (!fc_following(&g_state) || !g_cam.obj) return;
++    if (!(fc_following(&g_state) || fc_attached(&g_state)) || !g_cam.obj) return;
+     if (!Readable(g_cam.obj + g_cam.worldOff, 64)) return;
+     std::memcpy(&world, g_cam.obj + g_cam.worldOff, 64);
+     if (g_cam.transposed) {
+@@ -1036,6 +1078,42 @@
+         world = flipped;
+     }
+ 
++    // Attached: the pose is taken as it is, whoever wrote it. The game writes its camera
++    // while the frame is being drawn, and while attached the answer of the accessor is
++    // our matrix - so "what we last wrote" says nothing about this read, and returning on
++    // a match would leave the eye a frame behind whenever the player stood still and then
++    // moved. The eye and the look are both cached for the detour here.
++    if (fc_attached(&g_state)) {
++        int same = 0;
++        if (g_haveWrote) {
++            same = 1;
++            for (int i = 0; i < 16; ++i) {
++                float d = world.m[i] - g_wroteWorld.m[i];
++                if (d < 0.0f) d = -d;
++                if (d > 0.01f) { same = 0; break; }
++            }
++        }
++        if (!same) {
++            float eyepos[3], eyeyaw = 0.0f, eyepitch = 0.0f;
++            if (fc_mat_to_pose(&world, eyepos, &eyeyaw, &eyepitch, 0)) {
++                fc_mat scratch;
++                const LONG slot = (g_eyeSlot ^ 1) & 1;
++                g_eyeWorld[slot] = world;  // the game's pose, byte for byte
++                InterlockedExchange(&g_eyeSlot, slot);
++                g_attachMirror = world;    // the one the accessor falls back to
++                g_haveMirror = true;
++                g_eyeValid = true;
++                // the state's own copy of the pose, for the log and for the flight that
++                // follows when the attachment is let go
++                fc_attach_pose(&g_state, eyepos, eyeyaw, eyepitch, g_attachShift, &scratch);
++                g_wroteWorld = world;      // what the next read is compared against
++                g_haveWrote = 1;
++                ++g_panSamples;
++            }
++        }
++        return;
++    }
++
+     if (g_haveWrote) {
+         int same = 1;
+         for (int i = 0; i < 16; ++i) {
+@@ -1132,6 +1210,20 @@
+     return false;
+ }
+ 
++// The player's eye, as the game itself writes it. The eye is the same object the game
++// draws from while attached, so it dies and moves with it; a camera that is not this
++// object any more is a camera to find again.
++bool EyeStillThere() {
++    if (!g_eyeValid) return true;
++    if (!(fc_following(&g_state) || fc_attached(&g_state))) return true;
++    float player[3];
++    if (!PlayerPosition(player)) return true;   // not readable this tick: do not panic
++    const float *m = g_eyeWorld[g_eyeSlot].m;
++    float d[3] = { m[12] - player[0], m[13] - player[1], m[14] - player[2] };
++    const float away = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
++    return away < kNearRadius;
++}
++
+ bool CameraStillThere() {
+     if (!g_cam.obj) return false;
+     if (!Readable(g_cam.obj, 8)) return false;
+@@ -1139,6 +1231,10 @@
+     // The object starts with its vtable. If that is no longer what it was, the memory
+     // has been handed to something else and writing into it would corrupt that.
+     if (g_cam.vtable && *reinterpret_cast<uintptr_t *>(g_cam.obj) != g_cam.vtable) return false;
++    // While attached or following, the object has to be the player's own camera: a chase
++    // camera that has wandered off the player is a camera to find again, not to freeze on
++    // in place. The eye check does nothing when there is no eye yet.
++    if (fc_attached(&g_state) || fc_following(&g_state)) return EyeStillThere();
+     return true;
+ }
+ 
+@@ -1176,6 +1272,7 @@
+ Hotkey g_clearKey{ 'M' };
+ Hotkey g_slowerKey{ VK_LEFT };      // playback speed down
+ Hotkey g_fasterKey{ VK_RIGHT };     // playback speed up
++Hotkey g_attachKey{ 'A' };          // attached to the player: their eyes, their look
+ 
+ // Start a new frame for every hotkey. One call per tick, before anything reads a key.
+ void BeginHotkeyFrame() {
+@@ -1186,13 +1283,19 @@
+     g_clearKey.NewFrame();
+     g_slowerKey.NewFrame();
+     g_fasterKey.NewFrame();
++    g_attachKey.NewFrame();
+ }
+ 
+ // While the camera is flying, the player is not in control: the game's own input is
+ // held back so the character stands still and does not swing or interact. O and P hand
+ // control back to the player, which is the whole point of those two.
+ bool PlayerHasControl() {
+-    return fc_frozen(&g_state) || fc_following(&g_state) || fc_looking_at(&g_state);
++    // Attached is the strongest case of all: the camera is the player's own eyes, so the
++    // character has to be able to walk, turn, fight and look around - that is the whole
++    // feature. Freeze, follow and the frozen camera's aim hand control back for the same
++    // reason: the flight keys belong to the camera, and none of those is flying.
++    return fc_frozen(&g_state) || fc_following(&g_state) || fc_looking_at(&g_state) ||
++           fc_attached(&g_state);
+ }
+ 
+ // --- the corner display ------------------------------------------------------
+@@ -1298,11 +1401,86 @@
+     TW_Log("FreeCam: playback speed %s (%s arrow)", shown, faster ? "right" : "left");
+ }
+ 
++// Attached to the player: called when it is switched on and when it is switched off, by
++// the hotkey, the menu, or the game taking the camera away. The camera's own state
++// changes here; the player's pose arrives every tick from the accessor.
++void SetAttached(bool on) {
++    if (on == (fc_attached(&g_state) != 0)) return;
++
++    if (!on) {
++        fc_attach(&g_state, 0);
++        g_eyeValid = false;
++        g_haveMirror = false;
++        g_attachedAnswers = 0;
++        fc_bus_publish(0);
++        TW_Log("FreeCam: detached from the player; the camera stays at %.1f %.1f %.1f, aimed "
++               "where the player was last looking",
++               g_state.pos[0], g_state.pos[1], g_state.pos[2]);
++        Hud("A", "attach off");
++        return;
++    }
++
++    if (!g_live) {
++        // Asking for it before the camera has found anything is not a mistake: the ask
++        // stays pending (the bus keeps it) and is taken the moment there is a camera.
++        TW_Log("FreeCam: attach asked for before the camera was found; it is kept until there is one");
++        return;
++    }
++
++    float player[3];
++    if (!PlayerPosition(player)) {
++        TW_Log("FreeCam: cannot attach - the player's transform is not readable yet");
++        fc_bus_publish(0);
++        return;
++    }
++
++    // There is no offset to keep, so the old follow/freeze/aim modes go: they all mean
++    // "watch the player from somewhere", and this means "look out of their eyes".
++    fc_attach(&g_state, 1);
++    g_haveWrote = 0;            // the pose the game writes now belongs to the eye
++    g_panSamples = 0;
++    g_attachedAnswers = 0;
++    fc_bus_publish(1);
++
++    // The eye is the first thing PeekGameCameraAngles can read; the tick takes it from
++    // there. Until then the camera is where it was, for a frame at most.
++    PeekGameCameraAngles();
++    if (g_eyeValid) {
++        g_attachMirror = g_eyeWorld[g_eyeSlot];
++        g_haveMirror = true;
++    }
++
++    TW_Log("FreeCam: attached to the player at %.1f %.1f %.1f - the camera sits at the eye and "
++           "looks where the player looks (pull-back %.1f m); the player has the controls, A "
++           "lets go", player[0], player[1], player[2], static_cast<double>(g_attachShift));
++    Hud("A", "attached to the player");
++}
++
++// The menu asks through the bus; this is where the ask becomes a change, on the camera
++// thread, next to everything else that touches the camera.
++void TakeMenuRequest() {
++    const int want = fc_bus_take_request();
++    if (want == FC_BUS_NONE) return;
++    if (!g_live) {
++        // No camera yet: put it back so the ask is not lost, and keeps its place in line.
++        fc_bus_request(want);
++        return;
++    }
++    SetAttached(want != 0);
++}
++
+ // P - follow the player, L - keyframe, J - play the path back, M - forget the path,
+-// O - freeze, left/right - how fast the path plays.
++// O - freeze, left/right - how fast the path plays, A - attached to the player.
+ void HandleHotkeys(const float player[3], bool havePlayer) {
+     // Pressed() latches its answer for the frame, so reading a key more than once in a
+     // tick is safe - but each key is still asked once here, for clarity.
++    if (g_attachKey.Pressed()) {
++        // A: in and out of the player's eyes. Everything else that moves the camera - a
++        // follow, a freeze, a playback, and the flight keys themselves - is refused while
++        // it is on, because there is only one pose to have and the player's is it.
++        SetAttached(!fc_attached(&g_state));
++    }
++
+     if (g_followKey.Pressed()) {
+         if (fc_frozen(&g_state)) {
+             // Frozen: the camera stays exactly where it is and only pans, so the player
+@@ -1468,7 +1646,14 @@
+         g_savedPathCount = g_state.path_count;
+         std::memcpy(g_savedPath, g_state.path, sizeof(fc_keyframe) * (size_t)g_savedPathCount);
+     }
++    // Finding the camera again (a car, a teleport, a cutscene handing the view back) goes
++    // through here, and fc_init() clears the state - the attachment included. It is the
++    // player's request, not the camera's, so it is put back on the state that replaced
++    // it; the eye is dropped so the next tick reads it out of the new camera.
++    const bool wasAttached = fc_attached(&g_state) != 0;
+     fc_init(&g_state, &cfg);
++    g_eyeValid = false;
++    g_haveMirror = false;
+     if (g_savedPathCount > 0) {
+         g_state.path_count = g_savedPathCount;
+         std::memcpy(g_state.path, g_savedPath, sizeof(fc_keyframe) * (size_t)g_savedPathCount);
+@@ -1480,6 +1665,10 @@
+     fc_mat world;
+     fc_mat_from_pose(&world, pos, yaw, pitch, 0);
+     if (!fc_set_active(&g_state, 1, &world)) return false;
++    if (wasAttached) {
++        fc_attach(&g_state, 1);
++        TW_Log("FreeCam: the camera was found again; it is still attached to the player");
++    }
+ 
+     g_looking = false;
+     g_live = 1;
+@@ -1499,6 +1688,17 @@
+ 
+ void StopFlying() {
+     InputBlockSetActive(false);      // the controls are the player's again
++    // A pending ask belongs to this flight: attaching is set up against the camera and
++    // the player as they are now, so it is dropped rather than fired at the next one.
++    fc_bus_take_request();
++    if (fc_attached(&g_state)) {
++        fc_attach(&g_state, 0);
++        fc_bus_publish(0);
++        TW_Log("FreeCam: detached (free cam is going off)");
++    }
++    g_eyeValid = false;
++    g_haveMirror = false;
++    g_attachedAnswers = 0;
+     fc_play_stop(&g_state);
+     fc_follow(&g_state, nullptr, 0);
+     fc_set_active(&g_state, 0, nullptr);
+@@ -1597,6 +1797,9 @@
+             continue;
+         }
+ 
++        // The menu's ask becomes a change here, before anything else looks at the state.
++        TakeMenuRequest();
++
+         if (!CameraStillThere()) {
+             if (++lost < 30) { Sleep(1); continue; }
+             TW_Log("FreeCam: the camera object is gone from %p, resolving again", g_cam.obj);
+@@ -1628,7 +1831,22 @@
+         BeginHotkeyFrame();
+         HandleHotkeys(player, havePlayer);
+ 
+-        // The player only keeps control while the camera is frozen (O) or following (P).
++        // The state can also change without a key: following, freezing or aiming at the
++        // player drops an attachment (they are all ways of watching from outside), and
++        // the menu has to be told, so it does not show on after the camera let go.
++        if (fc_attached(&g_state) != (fc_bus_published() == 1)) {
++            if (fc_attached(&g_state)) {
++                fc_bus_publish(1);
++            } else {
++                fc_bus_publish(0);
++                g_eyeValid = false;
++                g_haveMirror = false;
++                g_attachedAnswers = 0;
++            }
++        }
++
++        // The player only keeps control while the camera is attached to them, frozen (O)
++        // or following (P).
+         const bool blockNow = g_live && !PlayerHasControl();
+         if (blockNow != (tw::game::InputBlockActive() ? true : false)) {
+             tw::game::InputBlockSetActive(blockNow);
+@@ -1638,13 +1856,26 @@
+                                       : "the camera is flying");
+         }
+ 
+-        if (fc_following(&g_state) && !fc_frozen(&g_state)) PeekGameCameraAngles();
++        if ((fc_following(&g_state) || fc_attached(&g_state)) && !fc_frozen(&g_state))
++            PeekGameCameraAngles();
+ 
+         fc_mat world;
+         bool got = false;
+         if (fc_playing(&g_state)) {
+             // the path drives the camera; keys and mouse are ignored until it ends
+             got = fc_play_step(&g_state, dt, &world) != 0;
++        } else if (fc_attached(&g_state)) {
++            // The eye is the pose. PeekGameCameraAngles has just read it out of the slot
++            // the game wrote its own camera into, and fc_attach_pose has put it through
++            // the same maths as every other pose; nothing is flown and nothing is added.
++            if (g_eyeValid) {
++                const fc_mat eye = g_eyeWorld[g_eyeSlot];
++                float eyepos[3], eyeyaw = 0.0f, eyepitch = 0.0f;
++                if (fc_mat_to_pose(&eye, eyepos, &eyeyaw, &eyepitch, 0)) {
++                    got = fc_attach_pose(&g_state, eyepos, eyeyaw, eyepitch, g_attachShift,
++                                         &world) != 0;
++                }
++            }
+         } else if (fc_step(&g_state, dt, mx, my, &world)) {
+             if (fc_looking_at(&g_state)) {
+                 // frozen camera aiming at the player: the position never changes, only the
+@@ -1711,14 +1942,25 @@
+                     Sleep(1);
+                     continue;
+                 }
++                const LONG attachAnswers = InterlockedExchange(&g_attachedAnswers, 0);
+                 TW_Log("FreeCam: camera at %.1f %.1f %.1f, view accessor %s, answered %d of %d calls, "
+-                       "writes held %d, taken back %d%s%s",
++                       "writes held %d, taken back %d%s%s%s",
+                        g_state.pos[0], g_state.pos[1], g_state.pos[2],
+                        g_viewAcc.installed ? "hooked" : "not hooked", answers, calls, held, taken,
++                       fc_attached(&g_state) ? ", attached to the player" :
+                        fc_looking_at(&g_state) ? ", frozen and aiming at the player"
+                        : fc_following(&g_state) ? ", following the player" : "",
+-                       g_state.path_count ? ", path has keyframes" : "");
+-                if (fc_following(&g_state) || g_panSamples) {
++                       fc_attached(&g_state) ? "" : (g_state.path_count ? ", path has keyframes" : ""),
++                       fc_attached(&g_state) ? ", the eye answered" : "");
++                if (fc_attached(&g_state) && attachAnswers <= 0) {
++                    TW_Log("FreeCam: attached to the player, but the renderer has not asked this "
++                           "camera for its view since; the eye is copied, the picture may not be");
++                }
++                if (fc_attached(&g_state)) {
++                    TW_Log("FreeCam: %d player camera pose(s) seen while attached - the eye is "
++                           "copied, not rebuilt; pull-back %.2f m",
++                           g_panSamples, static_cast<double>(g_attachShift));
++                } else if (fc_following(&g_state) || g_panSamples) {
+                     TW_Log("FreeCam: %d game camera pose(s) seen while following - those are the "
+                            "turns copied; playback %s", g_panSamples,
+                            fc_playing(&g_state) ? "on" : "off");
+@@ -1785,6 +2027,37 @@
+     return "Free camera: on - finding the camera (see TW_MenuLog.txt)";
+ }
+ 
++std::string FreeCamSetAttached(bool on) {
++    if (!FreeCamAvailable()) return "Attach: game module not found";
++
++    if (!on) {
++        if (fc_bus_published() != 1 && fc_bus_generation() > 0) return "Attach: already let go";
++        fc_bus_request(0);
++        TW_Log("FreeCam: menu asked to let the player go; the camera stays where the eye left it");
++        return "Attach: letting go of the player";
++    }
++
++    if (fc_bus_published() == 1) return "Attach: already attached to the player";
++
++    // Attaching to the player means wanting the camera, so one click is one click: the
++    // camera comes on with it. The ask waits on the bus until there is a camera to
++    // attach, which is what happens on a loading screen or before the world is up.
++    const std::string switched = FreeCamSetActive(true);
++    fc_bus_request(1);
++    TW_Log("FreeCam: menu asked to attach to the player (%s)", switched.c_str());
++    if (fc_bus_published() == 1) return "Attach: on - looking through the player's eyes";
++    return "Attach: queued - the camera attaches as soon as it has found the player";
++}
++
++bool FreeCamAttached() { return fc_bus_published() == 1; }
++
++std::string FreeCamAttachStatus() {
++    const int state = fc_bus_published();
++    if (state == FC_BUS_NONE) return "Attach: waiting for the camera";
++    if (state == 1) return "Attach: on - looking through the player's eyes";
++    return "Attach: off - the camera is its own";
++}
++
+ void FreeCamTick() {
+     // The camera runs on its own thread, so there is nothing to do per frame.
+ }

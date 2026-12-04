@@ -1,0 +1,17 @@
+# build output (the module's build_menu.sh writes into FreeCam/menu/build and dist)
+camera/build/
+camera/dist/
+*.o
+*.obj
+*.pdb
+*.lib
+*.exe.tmp
+
+# test binaries, if anyone builds them in place
+camera/test_freecam
+camera/test_attach_menu
+
+# editor and OS noise
+.DS_Store
+Thumbs.db
+*.swp

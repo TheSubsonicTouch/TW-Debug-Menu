@@ -1,0 +1,28 @@
+--- a/FreeCam/menu/freecam_game.h
++++ b/FreeCam/menu/freecam_game.h
+@@ -21,6 +21,25 @@
+ 
+ bool FreeCamActive();
+ 
++// Attached to the player: the camera sits at the player's own eye, looks exactly where
++// the player looks and turns with their look, so the view is theirs. The flight keys and
++// the mouse belong to the character while it is on, and there is no offset to catch up.
++//
++// FreeCamSetAttached is what the menu calls. It runs on the menu's thread, so it does not
++// touch the camera's state: it switches the camera on if it is off (attaching to the
++// player implies the camera is wanted), leaves the ask on the bus, and returns the line
++// the menu shows. The camera thread makes the change on its next tick, which is why the
++// first answer may say the attach is queued.
++std::string FreeCamSetAttached(bool on);
++
++// The camera thread's last published answer: true while the camera is attached. Safe to
++// call from any thread and before free cam has ever been switched on.
++bool FreeCamAttached();
++
++// One line for the status bar, e.g. "Attach: on - looking through the player's eyes" or
++// "Attach: waiting for the camera". Safe from any thread.
++std::string FreeCamAttachStatus();
++
+ // True while the free camera is flying and the player must not act: the game's input
+ // is held back so the character cannot move, attack or interact. It is false while the
+ // camera is frozen (O) or following the player (P), because then the player is meant to
