@@ -27,7 +27,12 @@ camera/tools/run_tests.py       builds and runs both test binaries
 
 `camera/src/test_freecam.c` is the camera module's own test suite, extended with the
 attached-pose checks; `camera/patch/test_attach_menu.cpp` is the row's, with the camera
-replaced by plain variables.
+replaced by plain variables; `camera/patch/test_attach_bus.cpp` is the whole path - the
+real row, the real hand-over and the real `fc_attach` - with only the game replaced.
+
+The two source repositories are also wired into a build: `camera/tools/build_dll.sh`
+assembles a `TW_FreeCamera` + `TestingSkybox` tree, applies the feature, cross-compiles
+`dinput8.dll` with zig and checks what came out. See "Building the DLL" below.
 
 ## Tests
 
@@ -37,6 +42,8 @@ python3 camera/tools/run_tests.py
 300 check(s), 0 failure(s)
 == attach row
 38 check(s), 0 failure(s)
+== menu -> camera path
+24 check(s), 0 failure(s)
 ```
 
 Both are plain C99 / C++17 with no game and no Windows calls, which is the point: the two
@@ -76,6 +83,29 @@ attachment is the player's request, not the camera's, so it is carried across.
 log says why; if the eye stops being near the player, the module looks for the camera
 again. The eye is never invented.
 
+## Building the DLL
+
+```sh
+# zig is the only tool needed; it carries the MinGW headers, so this runs on Linux/macOS
+ZIG=/path/to/zig ./camera/tools/build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox
+```
+
+The two source repositories this feature lives in are
+[TW_FreeCamera](https://github.com/TheSubsonicTouch/TW_FreeCamera) (the menu, the camera
+module, `build_menu.sh`) and
+[TestingSkybox](https://github.com/TheSubsonicTouch/TestingSkybox) (the rest of the menu's
+sources and Dear ImGui). The script copies both into a scratch tree, applies the feature,
+adds the three new files to `build_menu.sh`'s compile and copy lists, builds, and then
+checks the binary:
+
+* the row's own strings and its builder are in the DLL;
+* no `OpenProcess`, `WriteProcessMemory` or `CreateRemoteThread` import - the property the
+  package's virus-warning notes rely on;
+* the export table is still the DirectInput proxy's (`DirectInput8Create` and friends).
+
+The DLL is about 1.4 MB and builds from the two repositories' published sources plus this
+directory; two builds of it differ in 20 bytes (the PE timestamp), so it is reproducible.
+
 ## Using it
 
 Click **CAMERA > Attach to the player**, or press **A** while the camera is on. The camera
@@ -107,8 +137,11 @@ two lines `build_menu.sh` needs. It is safe to run twice.
   offsets, but the first in-game run is yours. `TW_MenuLog.txt` says what happened - see
   the troubleshooting section in [`docs/ATTACH-DOCS.md`](docs/ATTACH-DOCS.md).
 * **The DLL this repository ships is not rebuilt.** `TriadWars-Menu (1).zip` carries build
-  48 of `dinput8.dll`. This feature is source; it needs `build_menu.sh` and `zig` to become
-  a DLL, exactly as the module's own README describes.
+  48 of `dinput8.dll`. Build 48 was not built from the sources as they are published - it
+  has features (object spawner, noclip, wardrobe, animation browser) that are not in either
+  checkout - so a DLL built from here carries this feature and the camera, not those. It
+  compiles and is checked, but it is not a drop-in replacement for build 48 unless you
+  accept losing the later sections.
 * **Attached is the game's own camera.** Expect the game's own behaviour: the character's
   head may be in shot where the game puts it, weapon aim is the game's, and a cutscene will
   take the view away (the attachment is re-made when the camera comes back).

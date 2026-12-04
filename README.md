@@ -23,7 +23,15 @@ nothing is integrated, so it cannot lag or drift.
   the menu/camera bus, the accessor answer)
 * `camera/patch/` - the menu row, its switch, and the patch that puts both into the menu
 * `camera/docs/` - how to apply it, and the documentation section for the next build
+* `camera/tools/` - the tests, and a script that assembles TW_FreeCamera + TestingSkybox,
+  applies the feature, and builds and checks `dinput8.dll` with zig
 
 ```sh
-python3 camera/tools/run_tests.py        # 300 camera checks, 38 menu checks
+python3 camera/tools/run_tests.py        # 300 camera, 38 menu and 24 path checks
+ZIG=/path/to/zig camera/tools/build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox
 ```
+
+The two repositories the menu is built from are
+[TheSubsonicTouch/TW_FreeCamera](https://github.com/TheSubsonicTouch/TW_FreeCamera) and
+[TheSubsonicTouch/TestingSkybox](https://github.com/TheSubsonicTouch/TestingSkybox). They
+are not vendored here; `build_dll.sh` takes local checkouts of both.

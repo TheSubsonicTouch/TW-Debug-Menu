@@ -35,7 +35,7 @@ UPSTREAM = os.path.join(HERE, "upstream")
 # new file -> where it goes, relative to <checkout>/FreeCam/menu
 COPY = {
     os.path.join(SRC, "freecam_bus.h"): "freecam_bus.h",
-    os.path.join(SRC, "freecam_bus.c"): "freecam_bus.c",
+    os.path.join(SRC, "freecam_bus.cpp"): "freecam_bus.cpp",   # compiled as C++ in the DLL
     os.path.join(HERE, "freecam_attach_menu.h"): "freecam_attach_menu.h",
     os.path.join(HERE, "freecam_attach_menu.cpp"): "freecam_attach_menu.cpp",
     os.path.join(HERE, "freecam_attach_menu_core.cpp"): "freecam_attach_menu_core.cpp",
@@ -81,6 +81,10 @@ EDITS = [
      ["",
       "    // Attach to the player: the camera rides on their eyes instead of flying.",
       "    tw::menu::AddAttachRow(menu);"]),
+    # win_menu.cpp: the header that declares the sync call
+    ("patched/win_menu.cpp",
+     '#include "freecam_game.h"',
+     ["#include \"freecam_attach_menu.h\""]),
     # win_menu.cpp: the switch follows the camera, once a frame before input is handled
     ("patched/win_menu.cpp",
      "void renderFrame() {",
@@ -171,9 +175,11 @@ def main(argv):
 
     # 4. what build_menu.sh has to compile and link
     say("")
-    say("build_menu.sh: add these to the compile list (all three are new):")
-    say("    freecam_bus.c  freecam_attach_menu.cpp  freecam_attach_menu_core.cpp")
-    say("and to the link line: -I. so freecam_attach_menu.h is found next to the sources.")
+    say("build_menu.sh: add these three lines to the compile list (they are new):")
+    say("    src/freecam_bus.cpp src/freecam_attach_menu.cpp src/freecam_attach_menu_core.cpp")
+    say("they are picked up by the existing -I. -Iwin -Isrc, so the link line does not change.")
+    say("")
+    say("then run camera/tools/build_dll.sh /path/to/TW_FreeCamera to build and check the DLL.")
     if problems:
         say("")
         say("%d file(s) could not be patched: %s" % (len(problems), ", ".join(problems)))

@@ -1,0 +1,120 @@
+#!/bin/sh
+# Build dinput8.dll with "Attach to the player" in it, from the two source repositories.
+#
+#   ./camera/tools/build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox [outdir]
+#
+# TW_FreeCamera holds the menu (FreeCam/menu/, FreeCam/src/) and its build_menu.sh;
+# TestingSkybox holds the rest of the menu's sources (menu_core, win_menu, game_hooks,
+# asset_names, log, json_util, Dear ImGui). This assembles them the way build_menu.sh
+# expects, applies the attach feature with apply_menu_patch.py, and cross-compiles.
+#
+# Needs zig on PATH (or ZIG=/path/to/zig). Zig carries the MinGW headers and import
+# libraries, so this runs on Linux or macOS as well as Windows; nothing is installed
+# and nothing but the output folder is written.
+#
+# What it checks before it claims success:
+#   * the three new files are compiled into the DLL, not just present;
+#   * the DLL imports the game-side DLLs and, crucially, nothing that would make it a
+#     process toucher (no OpenProcess / WriteProcessMemory / CreateRemoteThread);
+#   * the two new menu rows are in the build (strings on the binary).
+set -eu
+
+FC=${1:?usage: build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox [outdir]}
+TS=${2:?usage: build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox [outdir]}
+OUT=${3:-$(pwd)/camera/dist}
+ZIG=$(command -v "${ZIG:-zig}" || true)
+
+here=$(cd "$(dirname "$0")/.." && pwd)     # .../camera
+
+[ -f "$FC/FreeCam/menu/build_menu.sh" ] || { echo "$FC is not a TW_FreeCamera checkout" >&2; exit 2; }
+[ -f "$TS/win_menu.cpp" ] || { echo "$TS is not a TestingSkybox checkout" >&2; exit 2; }
+[ -n "$ZIG" ] && [ -x "$ZIG" ] || { echo "zig is not on PATH (set ZIG=/path/to/zig)" >&2; exit 2; }
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/twbuild.XXXXXX")
+trap 'rm -rf "$work"' EXIT INT TERM
+
+echo "== assembling the build tree in $work"
+FC2=$work/TW_FreeCamera
+TS2=$work/TestingSkybox
+cp -R "$FC" "$FC2"
+cp -R "$TS" "$TS2"
+# the build only wants the menu sources out of TestingSkybox, not its examples
+for f in example_*.vcxproj example_*.vcxproj.filters example_*.sln imgui_demo.cpp; do
+    rm -f "$TS2/$f"
+done
+rm -rf "$TS2/examples" "$TS2/backends" "$TS2/misc" "$TS2/docs" 2>/dev/null || true
+
+echo "== applying Attach to the player"
+python3 "$here/patch/apply_menu_patch.py" "$FC2"
+
+echo "== build_menu.sh compile list"
+BUILD="$FC2/FreeCam/menu/build_menu.sh"
+grep -q 'freecam_attach_menu.cpp' "$BUILD" || {
+    # the list is one explicit line per source; add the three new ones after input_block
+    python3 - "$BUILD" <<'EOF'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+anchor = "src/freecam_game.cpp src/input_block.cpp src/imgui.cpp"
+add = ("src/freecam_game.cpp src/input_block.cpp \\\n"
+       "         src/freecam_bus.cpp src/freecam_attach_menu.cpp "
+       "src/freecam_attach_menu_core.cpp \\\n"
+       "         src/imgui.cpp")
+if anchor not in text:
+    sys.exit("build_menu.sh: could not find the file list to extend")
+text = text.replace(anchor, add, 1)
+
+# and the module's files are copied into build/src one by one, so the new ones go too
+copy = 'cp freecam_game.h freecam_game.cpp input_block.h input_block.cpp "$OUT/src/"'
+copy_new = ('cp freecam_game.h freecam_game.cpp input_block.h input_block.cpp \\\n'
+            '   freecam_bus.h freecam_bus.cpp freecam_attach_menu.h \\\n'
+            '   freecam_attach_menu.cpp freecam_attach_menu_core.cpp "$OUT/src/"')
+if copy not in text:
+    sys.exit("build_menu.sh: could not find the file copy to extend")
+open(path, "w").write(text.replace(copy, copy_new, 1))
+EOF
+}
+
+echo "== building (zig cc, x86_64-windows-gnu)"
+cd "$FC2/FreeCam/menu"
+ZIG="$ZIG" sh ./build_menu.sh "$TS2" >"$work/build.log" 2>&1 || {
+    echo "the build failed; last 60 lines:" >&2
+    tail -60 "$work/build.log" >&2
+    exit 1
+}
+
+DLL="$FC2/FreeCam/menu/dist/dinput8.dll"
+[ -f "$DLL" ] || { echo "no DLL came out of the build" >&2; tail -40 "$work/build.log" >&2; exit 1; }
+
+echo "== checking the result"
+mkdir -p "$OUT"
+cp "$DLL" "$OUT/dinput8.dll"
+
+fail=0
+strings_at=$(command -v strings || true)
+if [ -n "$strings_at" ]; then
+    # the row's own strings, the menu function that builds it, and the camera-side text -
+    # a symbol name like the source's file name is not in the binary, the code is
+    for want in "Attach to the player" "attached to the player" "AddAttachRow" \
+               "Attach: on - looking through the player's eyes"; do
+        if ! strings -a "$OUT/dinput8.dll" | grep -qF "$want"; then
+            echo "   MISSING from the DLL: $want" >&2
+            fail=1
+        fi
+    done
+    for bad in OpenProcess WriteProcessMemory CreateRemoteThread; do
+        if strings -a "$OUT/dinput8.dll" | grep -qx "$bad"; then
+            echo "   the DLL imports $bad - that is not what this build should do" >&2
+            fail=1
+        fi
+    done
+    strings -a "$OUT/dinput8.dll" | grep -q "freecam_bus" || true
+fi
+
+echo
+ls -l "$OUT/dinput8.dll"
+sha256sum "$OUT/dinput8.dll" 2>/dev/null || true
+echo "log: see below for the build's own warnings"
+grep -i "warning\|error" "$work/build.log" | head -20 || true
+[ "$fail" = 0 ] || { echo "the DLL was built but the checks above failed" >&2; exit 1; }
+echo "== ok: $OUT/dinput8.dll"

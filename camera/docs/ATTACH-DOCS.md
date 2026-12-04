@@ -108,6 +108,21 @@ camera; the line before it should say so.
 The menu cannot see `TriadWars.exe` at all - usually the wrong DLL for the game build.
 Nothing was changed.
 
+### Where it lives in the sources
+
+The menu's DLL is built from two repositories: **TW_FreeCamera** (the menu and the camera
+module, `FreeCam/menu/`) and **TestingSkybox** (the rest of the menu's sources and Dear
+ImGui). The attachment is four new module files (`freecam_bus.*`, `freecam_attach_menu.*`),
+the `fc_attach*` calls in the camera core, and four insertions into the menu's own sources -
+all of it enumerated in `camera/docs/INTEGRATION.md`.
+
+Build 48 of the DLL that ships in `TriadWars-Menu (1).zip` was not built from those
+repositories as they are published - it carries the spawner, noclip, wardrobe and animation
+browser, which are not in either checkout. A rebuild from them carries this feature and the
+camera; it is not a drop-in replacement for build 48 unless those later sections are given
+up. Keep the shipped DLL if you want them, and treat this as the patch to fold into the
+build that has everything.
+
 ### Turning it off
 
 Click the row again, press `A`, or press F10. There is no state to get stuck in: F10 puts
@@ -130,4 +145,7 @@ For the "WHAT CHANGED IN THIS BUILD" section:
 >   the camera rather than the last click. The attachment survives the game replacing its
 >   camera (car, teleport, cutscene) and is never re-made against a camera that has wandered
 >   off the player. Experimental: not yet measured in game, and the first run should be
->   watched with TW_MenuLog.txt open. 300 camera checks and 38 menu checks pass.
+>   watched with TW_MenuLog.txt open. 300 camera checks, 38 menu checks and 24 checks of
+>   the full click-to-camera path pass; the DLL builds from the two source repositories
+>   with `camera/tools/build_dll.sh` and the built binary is checked for the row, the
+>   exports and the absence of process-touching imports.

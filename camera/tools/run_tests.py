@@ -2,13 +2,16 @@
 
     python camera/tools/run_tests.py
 
-Two binaries, because there are two things that cannot be checked in game:
+Three binaries, because there are three things that cannot be checked in game:
 
   * the camera core - the maths, the ini parser, the toggle/movement state machine, the
     attached pose and the menu/camera hand-over: plain C, no Windows calls;
   * the menu row - which way its switch goes, what a click means while the camera is
     still answering, and whether it follows a camera that let go on its own: the menu's
-    own model, with the camera replaced by plain variables.
+    own model, with the camera replaced by plain variables;
+  * the whole path - the real row, the real hand-over and the real fc_attach, with only
+    the game replaced: a click reaches the camera, an ask made before the camera is up
+    is kept, and a camera that lets go puts the row back.
 
 Any C99/C++17 compiler works; this looks for cc / gcc / clang and c++ / g++ / clang++,
 and says so if none is installed.
@@ -75,6 +78,18 @@ def main():
            os.path.join(PATCH, "menu_core_test.cpp")]
     print("== attach row")
     ok = run(cmd, row) and ok
+
+    bus = os.path.join(work, "test_attach_bus.exe" if os.name == "nt" else "test_attach_bus")
+    cmd = [cxx, "-std=c++17", "-O2", "-Wall", "-Wextra",
+           "-I", SRC, "-I", PATCH, "-o", bus,
+           os.path.join(PATCH, "test_attach_bus.cpp"),
+           os.path.join(PATCH, "freecam_attach_menu.cpp"),
+           os.path.join(PATCH, "freecam_attach_menu_core.cpp"),
+           os.path.join(PATCH, "menu_core_test.cpp"),
+           os.path.join(SRC, "freecam_bus.cpp"),
+           os.path.join(SRC, "freecam_glue.cpp"), "-lm"]
+    print("== menu -> camera path")
+    ok = run(cmd, bus) and ok
 
     return 0 if ok else 1
 

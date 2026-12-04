@@ -15,6 +15,16 @@ TW_FreeCamera/
 This directory holds the whole feature: the extended camera module, the menu row, the
 tests, and the patch that puts them into such a checkout.
 
+## Zero commands, if you want the DLL
+
+```sh
+ZIG=/path/to/zig ./camera/tools/build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox
+```
+
+assembles both repositories, applies everything below, builds `dinput8.dll` and checks it
+(see [README "Building the DLL"](../README.md#building-the-dll)). The rest of this page is
+what that script does, for when you would rather do it by hand or debug one step.
+
 ## One command
 
 ```sh
@@ -27,36 +37,43 @@ What it does, in order:
 | | target | what |
 |---|---|---|
 | copy | `FreeCam/src/freecam.h` `.c` | `fc_attach`, `fc_attached`, `fc_attach_pose` |
+| copy | `FreeCam/src/freecam_glue.cpp` | the core as C++, for the host tests |
 | copy | `FreeCam/src/test_freecam.c` | the attached-pose and bus tests (300 checks) |
-| copy | `FreeCam/menu/freecam_bus.h` `.c` | **new**: the menu -> camera hand-over |
+| copy | `FreeCam/menu/freecam_bus.h` `.cpp` | **new**: the menu -> camera hand-over |
 | copy | `FreeCam/menu/freecam_attach_menu.h` `.cpp` | **new**: the row and its switch |
 | copy | `FreeCam/menu/freecam_attach_menu_core.cpp` | **new**: `AddAttachRow` / `SyncAttachRow` |
 | patch | `FreeCam/menu/freecam_game.h` | the menu-facing calls (`FreeCamSetAttached`, ...) |
 | patch | `FreeCam/menu/freecam_game.cpp` | the `A` key, the bus, the eye, the accessor |
 | edit | `FreeCam/menu/patched/menu_core.h` | `Menu::findItem` |
 | edit | `FreeCam/menu/patched/menu_core.cpp` | `#include "freecam_attach_menu.h"`, and `AddAttachRow(menu)` after "Free Camera" |
-| edit | `FreeCam/menu/patched/win_menu.cpp` | `tw::menu::SyncAttachRow(g_menu)` at the top of `renderFrame` |
+| edit | `FreeCam/menu/patched/win_menu.cpp` | `#include "freecam_attach_menu.h"`, and `tw::menu::SyncAttachRow(g_menu)` at the top of `renderFrame` |
 
 Every patch is context-checked against the published sources before anything is written;
 every edit is a single-line anchor and a single insertion, so the menu's own source can be
 diffed and read by eye. The script is a no-op the second time it is run, and says so.
 
-## Then the two lines build_menu.sh needs
+## Then the two lists build_menu.sh keeps
 
-`build_menu.sh` compiles an explicit list of files. Add the three new ones:
+`build_menu.sh` has two explicit lists, and the new files have to be in both. The script
+above adds them; by hand they are:
 
 ```sh
+# 1. the files copied into build/src before compiling
+cp freecam_game.h freecam_game.cpp input_block.h input_block.cpp \
+   freecam_bus.h freecam_bus.cpp freecam_attach_menu.h \
+   freecam_attach_menu.cpp freecam_attach_menu_core.cpp "$OUT/src/"
+
+# 2. the compile list
 for f in src/dinput8_proxy.cpp src/win_menu.cpp src/menu_core.cpp src/log.cpp \
          src/game_hooks.cpp src/asset_names.cpp src/spawn_guard_stub.cpp \
          src/freecam_game.cpp src/input_block.cpp \
-         src/freecam_bus.c src/freecam_attach_menu.cpp src/freecam_attach_menu_core.cpp \
-         ...
+         src/freecam_bus.cpp src/freecam_attach_menu.cpp src/freecam_attach_menu_core.cpp \
+         src/imgui.cpp ...
 ```
 
-`freecam_bus.c` is C and can go through the same `c++` loop (it is valid C++ too) or the
-`cc` line next to `freecam.c`; either is fine. `freecam_attach_menu.cpp` needs
-`CFLAGS`-style access to `freecam_attach_menu.h`, which the script copies next to the other
-menu sources, so `-I.` already covers it.
+`freecam_bus.cpp` is the C file's code built as C++ (the two are kept identical below their
+header comment), so it goes through the same `c++` loop as the rest and nothing needs a C
+line of its own. `-I. -Iwin -Isrc` already find the new headers.
 
 ## Checking it before the game
 
@@ -130,6 +147,13 @@ Three edits, and this is all of them:
 
 Nothing else in the menu changes: the "Free Camera" toggle, the keys, the status bar and
 the corner hotkey display are untouched.
+
+## What the build produces
+
+`dist/dinput8.dll`, about 1.4 MB, exports unchanged (`DirectInput8Create`,
+`DllCanGetClassObject`, ...), imports the DirectInput/D3D11 set and **not** `OpenProcess`,
+`WriteProcessMemory` or `CreateRemoteThread`. `camera/patch/apply_menu_patch.py` is safe to
+run twice; `build_dll.sh` builds from a scratch copy and leaves the checkouts untouched.
 
 ## After the module is rebuilt into a DLL
 
