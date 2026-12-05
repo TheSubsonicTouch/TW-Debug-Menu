@@ -10,6 +10,7 @@ import random
 import time
 
 import schema
+import session
 import state
 from state import State
 
@@ -75,7 +76,7 @@ def serialized_player_data(req, method, parts, body, query):
     mask = _int(parts[2] if len(parts) > 2 else None, 0x1FFF)
     if len(parts) >= 5 and parts[3] == "opponent":
         idx = _int(parts[4])
-        opps = STATE.data["opponents"]
+        opps = session.with_session(STATE.data)["opponents"]
         if 0 <= idx < len(opps):
             return State.bags(opps[idx]["data"], mask)
         return {"mRequestedBags": 0}
@@ -693,7 +694,7 @@ def raid_end(req, method, parts, body, query):
     with STATE.lock:
         pdb = _player()["PlayerDataBag"]
         pdb["Face"] = str(_int(pdb.get("Face"), 0) + face_gain)
-        opps = STATE.data["opponents"]
+        opps = STATE.opponents_for_session()
         opp_data = opps[idx]["data"] if 0 <= idx < len(opps) else {}
         opp = opp_data.get("PlayerDataBag", {})
         # Every racket still standing on the target's turf is loot: a built-out site pays
@@ -705,7 +706,14 @@ def raid_end(req, method, parts, body, query):
             # mRemainingSeconds (state.RIVAL_RAID_COOLDOWN). A lost raid leaves it open,
             # and so does every raid on an unlocked profile (state.unlocked): its whole
             # roster stays on the map, which is what the menu's unlock promises.
-            state.start_rival_cooldown(opps[idx], everything=state.unlocked(_player()))
+            member = opps[idx].get("session_member")
+            if member is not None:
+                # A friend's turf: the cooldown is this player's raid on it, kept in memory
+                # (state.opponents_for_session), because the friend's machine is the one
+                # that owns what is standing there.
+                STATE.set_session_cooldown(member, time.time() + state.RIVAL_RAID_COOLDOWN)
+            else:
+                state.start_rival_cooldown(opps[idx], everything=state.unlocked(_player()))
         STATE.data.pop("raid", None)
         # The loot itself: one production tick off every racket still standing there. The
         # results screen lists these under mCommodityRewards (and sells whatever the
@@ -1033,7 +1041,7 @@ def _profile(player, is_ai):
 def _find_player(player_id):
     if player_id in (_player()["PlayerDataBag"]["PlayerDataID"], _player()["PlayerDataBag"]["AccountID"]):
         return _player(), False
-    for o in STATE.data["opponents"]:
+    for o in session.with_session(STATE.data)["opponents"]:
         pdb = o["data"]["PlayerDataBag"]
         if player_id in (pdb["PlayerDataID"], pdb["AccountID"]):
             return o["data"], True

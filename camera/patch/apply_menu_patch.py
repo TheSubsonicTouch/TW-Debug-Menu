@@ -39,6 +39,13 @@ COPY = {
     os.path.join(HERE, "freecam_attach_menu.h"): "freecam_attach_menu.h",
     os.path.join(HERE, "freecam_attach_menu.cpp"): "freecam_attach_menu.cpp",
     os.path.join(HERE, "freecam_attach_menu_core.cpp"): "freecam_attach_menu_core.cpp",
+    # the Session page: the panel and protocol, the sockets, the menu wiring
+    os.path.join(HERE, "session_core.h"): "session_core.h",
+    os.path.join(HERE, "session_core.cpp"): "session_core.cpp",
+    os.path.join(HERE, "session_net.h"): "session_net.h",
+    os.path.join(HERE, "session_net.cpp"): "session_net.cpp",
+    os.path.join(HERE, "session_menu.h"): "session_menu.h",
+    os.path.join(HERE, "session_menu.cpp"): "session_menu.cpp",
     os.path.join(SRC, "freecam.h"): "../src/freecam.h",
     os.path.join(SRC, "freecam.c"): "../src/freecam.c",
     os.path.join(SRC, "test_freecam.c"): "../src/test_freecam.c",
@@ -91,6 +98,84 @@ EDITS = [
      ["    // The attach row shows what the camera says, not the last click: a camera that let",
       "    // go on its own (F10, a car, free cam switched off) puts the row back to off here.",
       "    tw::menu::SyncAttachRow(g_menu);"]),
+    # ---- the Session page ------------------------------------------------------------
+    # menu_core.cpp: the page's rows, built with the rest of the menu
+    ("patched/menu_core.cpp",
+     "    menu.addItem(freecam);",
+     ["",
+      "    // The LAN session's page: host or join, and who is in it.",
+      "    tw::session::AddSessionRows(menu);"]),
+    # menu_core.cpp: it needs to know the page
+    ("patched/menu_core.cpp",
+     '#include "freecam_attach_menu.h"',
+     ["#include \"session_menu.h\""]),
+    # win_menu.cpp: the page's own keys before the menu's, while a field is being typed in
+    ("patched/win_menu.cpp",
+     "    if (edge(keyDown(VK_RETURN), kEnter)) g_menu.handleKey(tw::Key::Select);",
+     ["    // While a Session field is being typed into, the digits and Backspace are the page's,",
+      "    // not the menu's: the selection must not move under the caret.",
+      "    if (edge(keyDown(VK_RETURN), kEnter)) {",
+      "        if (!tw::session::SessionKey(VK_RETURN)) g_menu.handleKey(tw::Key::Select);",
+      "    }"]),
+    # win_menu.cpp: the same for the typed characters, which the menu never sees otherwise.
+    # It is anchored on pollInput's own first statement, so it lands inside the function it
+    # is called from and is found again by its own name on a second run.
+    ("patched/win_menu.cpp",
+     "bool keyDown(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }",
+     ["",
+      "// The Session page's typed keys: digits, '.', ':' and Backspace, each edge-tested so a",
+      "// held key types one character. Self-contained on purpose: it is called from",
+      "// pollInput before the menu's own key handling, above where keyDown and edge live,",
+      "// so it reads the keyboard the same way they do instead of calling them.",
+      "bool twSessionKeyDown(int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; }",
+      "",
+      "bool twSessionEdge(bool now, bool& last) {",
+      "    const bool pressed = now && !last;",
+      "    last = now;",
+      "    return pressed;",
+      "}",
+      "",
+      "void pollSessionTyping() {",
+      "    static bool kDigits[10] = {};",
+      "    static bool kPad[10] = {};",
+      "    static bool kPeriod = false, kColon = false, kBack = false;",
+      "    if (!tw::session::SessionTyping()) return;",
+      "    for (int d = 0; d < 10; ++d) {",
+      "        if (twSessionEdge(twSessionKeyDown('0' + d), kDigits[d]))",
+      "            tw::session::SessionKey('0' + d);",
+      "        if (twSessionEdge(twSessionKeyDown(VK_NUMPAD0 + d), kPad[d]))",
+      "            tw::session::SessionKey(VK_NUMPAD0 + d);",
+      "    }",
+      "    if (twSessionEdge(twSessionKeyDown(VK_OEM_PERIOD), kPeriod))",
+      "        tw::session::SessionKey(VK_OEM_PERIOD);",
+      "    if (twSessionEdge(twSessionKeyDown(VK_OEM_1), kColon))",
+      "        tw::session::SessionKey(VK_OEM_1);",
+      "    if (twSessionEdge(twSessionKeyDown(VK_BACK), kBack))",
+      "        tw::session::SessionKey(VK_BACK);",
+      "}",
+      ""]),
+    # win_menu.cpp: run that before the menu's own key handling, and refresh the page
+    ("patched/win_menu.cpp",
+     "                kEnter = false, kBack = false;",
+     ["",
+      "    {",
+      "        // The Session page's typed keys, and its guard: while a field is being typed",
+      "        // into, the digits and Backspace are the page's and the menu's own handling is",
+      "        // skipped, so the selection does not move under the caret and Return cannot be",
+      "        // read twice.",
+      "        pollSessionTyping();",
+      "        if (tw::session::SessionTyping()) return;",
+      "    }"]),
+    # win_menu.cpp: the page follows the roster every frame the menu is drawn
+    ("patched/win_menu.cpp",
+     "    tw::menu::SyncAttachRow(g_menu);",
+     ["    // The Session page: the values, and session.json for the local server - which is",
+      "    // what puts the other players' gangs on this machine's map.",
+      "    tw::session::TickSessionMenu(g_menu);"]),
+    # win_menu.cpp: the identity the other members see, from this profile
+    ("patched/win_menu.cpp",
+     '#include "freecam_attach_menu.h"',
+     ["#include \"session_menu.h\""]),
 ]
 
 
@@ -153,7 +238,16 @@ def main(argv):
             problems.append(rel)
             continue
         text = open(target, newline="").read()
-        signature = next((ln for ln in insert if ln.strip() and not ln.strip().startswith("//")), "")
+        # The signature is what the insertion adds that nothing else in the file has: the
+        # first line naming a function or a call. Braces, blank lines and comments are no
+        # use as a marker - "}" is on every page of the file.
+        def is_signature(line):
+            body = line.strip()
+            return bool(body) and not body.startswith("//") and "(" in body and ")" in body
+        signature = next((ln for ln in insert if is_signature(ln)), "")
+        if not signature:
+            signature = next((ln for ln in insert if ln.strip() and
+                              not ln.strip().startswith("//")), "")
         if signature and signature in text:
             say("skip  %s (already there)" % rel)
             continue
@@ -175,8 +269,9 @@ def main(argv):
 
     # 4. what build_menu.sh has to compile and link
     say("")
-    say("build_menu.sh: add these three lines to the compile list (they are new):")
+    say("build_menu.sh: add these lines to the compile list (they are new):")
     say("    src/freecam_bus.cpp src/freecam_attach_menu.cpp src/freecam_attach_menu_core.cpp")
+    say("    src/session_core.cpp src/session_net.cpp src/session_menu.cpp")
     say("they are picked up by the existing -I. -Iwin -Isrc, so the link line does not change.")
     say("")
     say("then run camera/tools/build_dll.sh /path/to/TW_FreeCamera to build and check the DLL.")

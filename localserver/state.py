@@ -14,6 +14,8 @@ import random
 import threading
 import time
 
+import session
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE_PATH = os.path.join(HERE, "state.json")
 
@@ -2247,6 +2249,31 @@ class State:
         with self.lock:
             return self.bags(self.data["player"], mask)
 
+    # Per-session cooldowns for the LAN session's rivals, by member id. Not saved: a
+    # restart forgets them, which is what a live session's map should do.
+    _session_cooldowns = {}
+
+    def session_cooldown(self, member_id):
+        return self._session_cooldowns.get(str(member_id), 0)
+
+    def set_session_cooldown(self, member_id, until):
+        self._session_cooldowns[str(member_id)] = int(until)
+
+    def opponents_for_session(self):
+        """The roster as `opponents` sees it, members first, with their cooldowns applied.
+
+        The AI rivals carry their cooldown in the profile; a member cannot (their site is
+        someone else's machine's turf), so it is remembered here, in memory, per member:
+        raid a friend's site and it greys out on this map for the same RIVAL_RAID_COOLDOWN
+        the rest of the world uses, and it is forgotten when the game closes.
+        """
+        merged = session.with_session(self.data)["opponents"]
+        for entry in merged:
+            if "session_member" in entry:
+                until = self._session_cooldowns.get(entry["session_member"], 0)
+                entry["cooldown_until"] = until
+        return merged
+
     def opponents(self, mask=0x1FFF):
         """Opponent summaries plus their data bags.
 
@@ -2256,12 +2283,19 @@ class State:
         with self.lock:
             everything = unlocked(self.data["player"])
             infos, bags = [], []
-            for index, o in enumerate(self.data["opponents"]):
+            # A LAN session's members come first (see session.py); the AI rivals follow, so
+            # leaving the session puts the world back the way it was.
+            for index, o in enumerate(self.opponents_for_session()):
                 p = o["data"]
                 # The unlock builds each rival out once (see ensure_rival_playable): turf,
                 # level and the timers. A profile without the flag sees them exactly as
                 # before.
-                ensure_rival_playable(o, index, everything)
+                # The unlock's build-out is for the AI rivals, whose turf this server owns.
+                # A session member's turf is a real player's and is served exactly as that
+                # player published it (session.py), so it is never filled in or cleared
+                # here - their gang is as big as their own game says it is.
+                if "session_member" not in o:
+                    ensure_rival_playable(o, index, everything)
                 infos.append({
                     "mPlayerDataID": p["PlayerDataBag"]["PlayerDataID"],
                     "mOpponentType": o.get("type", 0),

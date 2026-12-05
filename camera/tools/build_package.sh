@@ -112,8 +112,8 @@ cp -R "$PYBIN/." "$OUT/python/"
 chmod +x "$OUT"/python/*.exe 2>/dev/null || true
 
 # the server, as source, without what only a development checkout has
-for f in server.py handlers.py state.py schema.py useroptions.py unlock_rules.py README.md \
-         cert.pem key.pem start.ps1; do
+for f in server.py handlers.py state.py schema.py useroptions.py unlock_rules.py \
+         session.py sessionpeer.py README.md cert.pem key.pem start.ps1; do
     [ -f "$repo/localserver/$f" ] || die "localserver/$f is missing"
     cp "$repo/localserver/$f" "$OUT/LocalServer/$f"
 done
@@ -139,6 +139,9 @@ for f in Change-Look.bat Restore-Original-Config.bat Player-Model-Changer.bat; d
     cp "$repo/package/$f" "$OUT/$f"
 done
 cp "$repo/package/Play-TriadWars.bat" "$OUT/Play-TriadWars.bat"
+# the session launcher sits with the others, next to TriadWars.exe: it has to run from the
+# game folder, because that is where UserOptions.dat and LocalServer/ are.
+cp "$repo/localserver/Multiplayer-Session.bat" "$OUT/Multiplayer-Session.bat"
 grep -q 'python.exe' "$OUT/Play-TriadWars.bat" || die "package/Play-TriadWars.bat does not use the bundled python"
 
 # ---- SETUP.txt --------------------------------------------------------------------
@@ -171,6 +174,7 @@ Your game folder then has, next to TriadWars.exe:
     python\                     the Python the server runs - leave it alone
     Play-TriadWars.bat          start here
     Play-TriadWars-FPS.bat      optional, same but asks for an FPS cap
+    Multiplayer-Session.bat     optional, host or join a session on your network
     Change-Look.bat             optional, pick an outfit before you play
     Player-Model-Changer.bat    optional, the same picker
     Restore-Original-Config.bat optional, undo the config edit
@@ -217,11 +221,47 @@ old profile in memory), then start the game again: the server fills the profile 
 time it reads it after the switch.
 
 
-4. IF SOMETHING IS WRONG
+4. PLAY WITH A FRIEND ON YOUR NETWORK
+-------------------------------------
+Two players, one session. Your friend's gang shows up on your map in place of one of the
+seven computer rivals, so you raid each other's real turf; the raid screen names them and
+the leaderboard adds up both sides. Nobody runs a server: the machine that hosts *is* the
+server, and both players must be on the same network (same WiFi or router).
+
+  1. One of you hosts. In game, press INSERT, open the Session page and press
+     "Host session". The Session row says HOST and the Session ID row shows a six-digit
+     number. (Or close the game and run  Multiplayer-Session.bat host )
+  2. Give the other player the Session ID - and nothing else, unless you set a password.
+  3. They close the game (if it was open), then double-click
+     Multiplayer-Session.bat  and run, for example:
+         join 123456 192.168.1.5
+     where 123456 is the ID and 192.168.1.5 is your machine's address (the host's
+     launcher prints it, and the Session page shows it as "Host address").
+  4. They start Play-TriadWars.bat. The Session page shows JOINED and the Players row
+     lists both players. Their world map is now the host's.
+
+Joining has to be done before the game starts because the client picks the machine to talk
+to when it starts; the ID and password in the menu are what the two machines use to find
+each other afterwards. "Leave session" in the menu (or Multiplayer-Session.bat stop) puts
+the seven computer rivals back.
+
+If the host sets a password, it is four digits, and the joiner adds it to the command:
+    join 123456 192.168.1.5 1234
+
+Windows will ask to allow the server through the firewall the first time; say yes, for
+private networks. Nothing is forwarded and no internet connection is involved.
+
+
+5. IF SOMETHING IS WRONG
 ------------------------
 "The Python that came with this folder is missing"
     The python\ folder did not come along - usually because only the .bat files were
     dragged out of the zip. Drag everything in again.
+
+"A friend cannot join my session"
+    Both machines must be on the same network, and Windows' firewall must allow it. The
+    host's address is printed by  Multiplayer-Session.bat host ; the joiner needs that
+    address and the six-digit Session ID, and must run the join command from this folder.
 
 "The server did not start listening on port 443"
     Something else has port 443. Close Skype / IIS / VPN, then try again.
@@ -234,7 +274,7 @@ Everything back to stock
     python\ and the .bat files this folder added. TriadWars.exe itself was never modified.
 
 
-5. WHAT IS DIFFERENT FROM THE ORIGINAL PACKAGE
+6. WHAT IS DIFFERENT FROM THE ORIGINAL PACKAGE
 ----------------------------------------------
 dinput8.dll here is built from the current sources and carries this repository's fixes;
 LocalServer\ is the same server as source, with the data files the new Unlock all content
@@ -347,6 +387,7 @@ for f in dinput8.dll Play-TriadWars.bat python/python.exe python/python313.zip \
          LocalServer/state.py LocalServer/unlock_rules.py LocalServer/tools/unlock.py \
          LocalServer/data/outfits.json \
          LocalServer/data/weapons.json LocalServer/data/enforcer_upgrades.json \
+         LocalServer/session.py LocalServer/sessionpeer.py Multiplayer-Session.bat \
          SETUP.txt; do
     [ -f "$OUT/$f" ] || { echo "   MISSING: $f" >&2; fail=1; }
 done
@@ -411,24 +452,28 @@ else
     say "writing the zips"
     parent=$(dirname "$OUT")
     name=$(basename "$OUT")
-    rm -f "$parent/TriadWars-Menu-and-Server.zip" "$parent/TriadWars-DragAndDrop.zip"
-    ( cd "$OUT" && zip -qr -X "$parent/TriadWars-Menu-and-Server.zip" . ) \
+    # zip resolves a relative output path against the directory it changes into, so the
+    # zips are named absolutely here; a relative $OUT would otherwise write them inside
+    # the folder being zipped.
+    parent_abs=$(cd "$parent" && pwd)
+    rm -f "$parent_abs/TriadWars-Menu-and-Server.zip" "$parent_abs/TriadWars-DragAndDrop.zip"
+    ( cd "$OUT" && zip -qr -X "$parent_abs/TriadWars-Menu-and-Server.zip" . ) \
         || die "could not write TriadWars-Menu-and-Server.zip"
-    ( cd "$parent" && zip -qr -X "$parent/TriadWars-DragAndDrop.zip" "$name" ) \
+    ( cd "$parent" && zip -qr -X "$parent_abs/TriadWars-DragAndDrop.zip" "$name" ) \
         || die "could not write TriadWars-DragAndDrop.zip"
     # root zip: no wrapper folder, every launcher at the top level
-    unzip -l "$parent/TriadWars-Menu-and-Server.zip" | grep -q " Play-TriadWars.bat$" \
+    unzip -l "$parent_abs/TriadWars-Menu-and-Server.zip" | grep -q " Play-TriadWars.bat$" \
         || { echo "   the root zip does not have the launchers at its root" >&2; fail=1; }
-    unzip -l "$parent/TriadWars-Menu-and-Server.zip" | grep -q " python/python.exe$" \
+    unzip -l "$parent_abs/TriadWars-Menu-and-Server.zip" | grep -q " python/python.exe$" \
         || { echo "   the root zip has no python/python.exe" >&2; fail=1; }
     # folder zip: one wrapper folder, so a drag does not scatter files
-    unzip -l "$parent/TriadWars-DragAndDrop.zip" | grep -q " $name/Play-TriadWars.bat$" \
+    unzip -l "$parent_abs/TriadWars-DragAndDrop.zip" | grep -q " $name/Play-TriadWars.bat$" \
         || { echo "   the folder zip is not wrapped in $name/" >&2; fail=1; }
-    if cmp -s "$parent/TriadWars-Menu-and-Server.zip" "$parent/TriadWars-DragAndDrop.zip"; then
+    if cmp -s "$parent_abs/TriadWars-Menu-and-Server.zip" "$parent_abs/TriadWars-DragAndDrop.zip"; then
         echo "   the two zips are identical - one of them is not laid out as it should be" >&2
         fail=1
     fi
-    ls -lh "$parent"/*.zip
+    ls -lh "$parent_abs"/*.zip
 fi
 [ "$fail" = 0 ] || die "the folder was built but the checks above failed"
 say "ok - $OUT"

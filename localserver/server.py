@@ -183,7 +183,10 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     global _log_file
     ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default="127.0.0.1")
+    # A LAN session's joiner sends its requests to the host machine, so the host's
+    # server listens on the network, not only on loopback. (A lone player is
+    # unaffected: 0.0.0.0 includes 127.0.0.1.)
+    ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--port", type=int, default=443)
     args = ap.parse_args()
 

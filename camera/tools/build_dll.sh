@@ -76,6 +76,7 @@ anchor = "src/freecam_game.cpp src/input_block.cpp src/imgui.cpp"
 add = ("src/freecam_game.cpp src/input_block.cpp \\\n"
        "         src/freecam_bus.cpp src/freecam_attach_menu.cpp "
        "src/freecam_attach_menu_core.cpp \\\n"
+       "         src/session_core.cpp src/session_net.cpp src/session_menu.cpp \\\n"
        "         src/imgui.cpp")
 if anchor not in text:
     sys.exit("build_menu.sh: could not find the file list to extend")
@@ -85,12 +86,27 @@ text = text.replace(anchor, add, 1)
 copy = 'cp freecam_game.h freecam_game.cpp input_block.h input_block.cpp "$OUT/src/"'
 copy_new = ('cp freecam_game.h freecam_game.cpp input_block.h input_block.cpp \\\n'
             '   freecam_bus.h freecam_bus.cpp freecam_attach_menu.h \\\n'
-            '   freecam_attach_menu.cpp freecam_attach_menu_core.cpp "$OUT/src/"')
+            '   freecam_attach_menu.cpp freecam_attach_menu_core.cpp \\\n'
+            '   session_core.h session_core.cpp session_net.h session_net.cpp \\\n'
+            '   session_menu.h session_menu.cpp "$OUT/src/"')
 if copy not in text:
     sys.exit("build_menu.sh: could not find the file copy to extend")
 open(path, "w").write(text.replace(copy, copy_new, 1))
 EOF
 }
+
+# The Session page is the only part of this DLL that opens a socket, so the link needs
+# Winsock. build_menu.sh's link line does not have it.
+python3 - "$FC2/FreeCam/menu/build_menu.sh" <<'PYPATCH'
+import sys
+path = sys.argv[1]
+text = open(path, encoding="utf-8").read()
+old = "-ldinput8 -lversion -lwinmm"
+new = "-ldinput8 -lversion -lwinmm -lws2_32"
+if old not in text:
+    sys.exit("build_menu.sh: could not find the link line to extend")
+open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
+PYPATCH
 
 echo "== building (zig cc, x86_64-windows-gnu)"
 cd "$FC2/FreeCam/menu"
@@ -114,7 +130,9 @@ if [ -n "$strings_at" ]; then
     # a symbol name like the source's file name is not in the binary, the code is
     for want in "Attach to the player" "attached to the player" "AddAttachRow" \
                "Attach: on - looking through the player's eyes" \
-               "UnlockBag" "the server fills the profile"; do
+               "UnlockBag" "the server fills the profile" \
+               "Session ID" "Host session" "Join session" "Nickname" \
+               "LocalServer/session.json"; do
         if ! strings -a "$OUT/dinput8.dll" | grep -qF "$want"; then
             echo "   MISSING from the DLL: $want" >&2
             fail=1

@@ -2,7 +2,7 @@
 
     python camera/tools/run_tests.py
 
-Four binaries, because there are four things that cannot be checked in game:
+Six binaries, because there are six things that cannot be checked in game:
 
   * the camera core - the maths, the ini parser, the toggle/movement state machine, the
     attached pose and the menu/camera hand-over: plain C, no Windows calls;
@@ -12,6 +12,12 @@ Four binaries, because there are four things that cannot be checked in game:
   * the whole path - the real row, the real hand-over and the real fc_attach, with only
     the game replaced: a click reaches the camera, an ask made before the camera is up
     is kept, and a camera that lets go puts the row back;
+  * the session page - the LAN session protocol and the Session page's rows, including
+    the parser against hostile input: a port open to the LAN is the one place another
+    machine's bytes reach this one;
+  * the session over a socket - the real session_net.cpp, over real UDP on the loopback:
+    a HELLO, the joiner's published turf arriving on the host's roster, a wrong password
+    refused, junk ignored, and the port given back;
   * the unlock press - the real unlock_all_content.cpp, with the menu's own JSON tree and
     filesystem helpers behind it: a fresh profile is flagged, a played one is left alone,
     and the local server then fills the profile from the same files (that last check runs
@@ -94,6 +100,40 @@ def main():
            os.path.join(SRC, "freecam_glue.cpp"), "-lm"]
     print("== menu -> camera path")
     ok = run(cmd, bus) and ok
+
+    # The Session page: the LAN session protocol and the page's rows. One UDP port is the
+    # only thing between two players, so the parser is run against hostile input here, and
+    # the page is checked the way a player sees it - what each row says in each state, and
+    # what Enter does to it. No sockets and no window, so this runs anywhere.
+    sessions = os.path.join(work, "test_session.exe" if os.name == "nt" else "test_session")
+    cmd = [cxx, "-std=c++17", "-O2", "-Wall", "-Wextra", "-DTW_SESSION_TEST",
+           "-I", PATCH, "-o", sessions,
+           os.path.join(PATCH, "test_session.cpp"),
+           os.path.join(PATCH, "session_core.cpp"),
+           os.path.join(PATCH, "session_menu.cpp")]
+    print("== session page")
+    ok = run(cmd, sessions) and ok
+
+    # The same page over a real UDP socket. session_net.cpp is the DLL's only socket code,
+    # and it is Windows code; this compiles it against a small Winsock->POSIX shim (a macro
+    # per call, no logic) so the host half can be driven by datagrams here. It is skipped on
+    # Windows, where the real thing builds instead (build_dll.sh).
+    if os.name != "nt":
+        posix_net = os.path.join(work, "session_net_posix.cpp")
+        text = open(os.path.join(PATCH, "session_net.cpp"), encoding="utf-8").read()
+        text = (text.replace("#define WIN32_LEAN_AND_MEAN", "")
+                    .replace("#include <winsock2.h>", '#include "posix/winsock_shim.h"')
+                    .replace("#include <ws2tcpip.h>", "")
+                    .replace('#pragma comment(lib, "ws2_32.lib")', "")
+                    .replace("if (bind(sock,", "if (posix_bind(sock,"))
+        with open(posix_net, "w", encoding="utf-8") as f:
+            f.write(text)
+        socktest = os.path.join(work, "test_session_socket")
+        cmd = [cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-I", PATCH, "-I", PATCH,
+               "-o", socktest, os.path.join(PATCH, "test_session_socket.cpp"), posix_net,
+               os.path.join(PATCH, "session_core.cpp")]
+        print("== session over a socket")
+        ok = run(cmd, socktest) and ok
 
     # The unlock press: the real file, the menu's json tree (json_util.h, as published in
     # TestingSkybox and kept next to the patch so this suite runs without a checkout of it),

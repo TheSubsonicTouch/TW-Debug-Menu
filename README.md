@@ -68,9 +68,44 @@ nothing is integrated, so it cannot lag or drift.
   applies the feature, and builds and checks `dinput8.dll` with zig
 
 ```sh
-python3 camera/tools/run_tests.py        # 300 camera, 38 menu, 24 path and 16 unlock checks
+python3 camera/tools/run_tests.py        # 300 camera, 38 menu, 24 path, 117 session, 16 unlock
 ZIG=/path/to/zig camera/tools/build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox
 ```
+
+### Multiplayer sessions - play on a friend's map
+
+A **Session page** in the debug menu (INSERT), plus `Multiplayer-Session.bat` for the one
+step a menu inside the game cannot do. Two players on the same network, no server software:
+
+* one hosts - the menu's `Host session` shows a six-digit **Session ID** and the address a
+  friend needs (or `Multiplayer-Session.bat host`);
+* the other joins by ID at that address (or `Multiplayer-Session.bat join 123456 192.168.1.5`),
+  and starts the game;
+* each player's gang then appears on the other's world map **in place of one of the seven
+  computer rivals**, so the raid, its results screen and the leaderboard are about a real
+  player's turf. `Leave session` puts the AI rivals back.
+
+Triad Wars never had live co-op - raids are against a stored copy of another player's gang,
+and the client has no code for two enforcers in one world - so a session shares the world
+that exists: the map, the rivals and the raid results. What is new is whose gang is on it.
+
+* `camera/patch/session_core.*` - the panel's rows, ids and the packet format (no sockets)
+* `camera/patch/session_net.*` - one UDP port (27700), host and join, a poll thread
+* `camera/patch/session_menu.*` - the page, its typing, and the `session.json` it writes
+* `localserver/session.py` - that file, served as the map's rivals
+* `localserver/sessionpeer.py` - `UserOptions.dat` (which machine the client talks to),
+  which is read once at startup and so belongs to the launcher
+
+```sh
+python3 camera/tools/run_tests.py              # the page, the protocol against junk input,
+                                                # and the host half over a real UDP socket
+python3 localserver/tools/test_session.py       # a session's members on the map
+python3 localserver/tools/test_sessionpeer.py   # the join address, and getting it back
+```
+
+The one number both machines must agree on is a member's rival id
+(`session_core.cpp`'s `RivalId` / `session.py`'s `stable_id`): the host serves a friend's
+gang under it, the friend's own file calls it by it, and both tests pin the same values.
 
 ### [`localserver/`](localserver/README.md) - Unlock all content
 
