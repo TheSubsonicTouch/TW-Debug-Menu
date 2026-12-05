@@ -2,7 +2,7 @@
 
     python camera/tools/run_tests.py
 
-Three binaries, because there are three things that cannot be checked in game:
+Four binaries, because there are four things that cannot be checked in game:
 
   * the camera core - the maths, the ini parser, the toggle/movement state machine, the
     attached pose and the menu/camera hand-over: plain C, no Windows calls;
@@ -11,7 +11,11 @@ Three binaries, because there are three things that cannot be checked in game:
     own model, with the camera replaced by plain variables;
   * the whole path - the real row, the real hand-over and the real fc_attach, with only
     the game replaced: a click reaches the camera, an ask made before the camera is up
-    is kept, and a camera that lets go puts the row back.
+    is kept, and a camera that lets go puts the row back;
+  * the unlock press - the real unlock_all_content.cpp, with the menu's own JSON tree and
+    filesystem helpers behind it: a fresh profile is flagged, a played one is left alone,
+    and the local server then fills the profile from the same files (that last check runs
+    the server's python on the result, so the two halves are checked against each other).
 
 Any C99/C++17 compiler works; this looks for cc / gcc / clang and c++ / g++ / clang++,
 and says so if none is installed.
@@ -36,7 +40,7 @@ def find(names):
     return None
 
 
-def run(cmd, exe, cwd=None):
+def run(cmd, exe, cwd=None, args=()):
     build = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
     if build.returncode != 0:
         print(" ".join(cmd))
@@ -45,7 +49,7 @@ def run(cmd, exe, cwd=None):
         return False
     if build.stderr.strip():
         print(build.stderr.strip())
-    result = subprocess.run([exe], capture_output=True, text=True)
+    result = subprocess.run([exe] + list(args), capture_output=True, text=True)
     sys.stdout.write(result.stdout)
     sys.stderr.write(result.stderr)
     return result.returncode == 0
@@ -91,6 +95,18 @@ def main():
     print("== menu -> camera path")
     ok = run(cmd, bus) and ok
 
+    # The unlock press: the real file, the menu's json tree (json_util.h, as published in
+    # TestingSkybox and kept next to the patch so this suite runs without a checkout of it),
+    # and the vendored server as the second half of the check.
+    server = os.path.join(ROOT, "..", "localserver")
+    if not os.path.isdir(server):
+        print("== unlock press\nno localserver/ next to camera/; skipping the unlock press")
+    else:
+        unlock = os.path.join(work, "test_unlock_content.exe" if os.name == "nt" else "test_unlock_content")
+        cmd = [cxx, "-std=c++17", "-O2", "-Wall", "-Wextra", "-I", PATCH, "-o", unlock,
+               os.path.join(PATCH, "test_unlock_content.cpp")]
+        print("== unlock press")
+        ok = run(cmd, unlock, cwd=server, args=[os.path.abspath(server)]) and ok
     return 0 if ok else 1
 
 

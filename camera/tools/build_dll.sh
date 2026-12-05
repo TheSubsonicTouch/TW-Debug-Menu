@@ -47,6 +47,23 @@ rm -rf "$TS2/examples" "$TS2/backends" "$TS2/misc" "$TS2/docs" 2>/dev/null || tr
 echo "== applying Attach to the player"
 python3 "$here/patch/apply_menu_patch.py" "$FC2"
 
+echo "== applying the new Unlock all content"
+# game_hooks.cpp is not in this repository's copy of TestingSkybox: fetch it when the
+# checkout does not carry it, then swap the gamedb-driven definition for the profile-only
+# one (the server fills the profile from its own data files - see localserver/unlock_rules.py).
+if [ ! -f "$TS2/game_hooks.cpp" ] && [ ! -f "$TS2/game_hooks.cpp.orig" ]; then
+    ts_base="https://raw.githubusercontent.com/TheSubsonicTouch/TestingSkybox/main"
+    curl -fsSL "$ts_base/game_hooks.cpp" -o "$TS2/game_hooks.cpp" || {
+        echo "warning: could not fetch game_hooks.cpp; the DLL keeps the old unlock" >&2
+    }
+    [ -f "$TS2/game_hooks.h" ] || curl -fsSL "$ts_base/game_hooks.h" -o "$TS2/game_hooks.h" || true
+fi
+if [ -f "$TS2/game_hooks.cpp" ] && [ -f "$TS2/game_hooks.h" ]; then
+    python3 "$here/patch/apply_unlock_patch.py" "$TS2"
+else
+    echo "warning: no game_hooks.cpp/.h to patch; the DLL keeps the old unlock" >&2
+fi
+
 echo "== build_menu.sh compile list"
 BUILD="$FC2/FreeCam/menu/build_menu.sh"
 grep -q 'freecam_attach_menu.cpp' "$BUILD" || {
@@ -96,7 +113,8 @@ if [ -n "$strings_at" ]; then
     # the row's own strings, the menu function that builds it, and the camera-side text -
     # a symbol name like the source's file name is not in the binary, the code is
     for want in "Attach to the player" "attached to the player" "AddAttachRow" \
-               "Attach: on - looking through the player's eyes"; do
+               "Attach: on - looking through the player's eyes" \
+               "UnlockBag" "the server fills the profile"; do
         if ! strings -a "$OUT/dinput8.dll" | grep -qF "$want"; then
             echo "   MISSING from the DLL: $want" >&2
             fail=1

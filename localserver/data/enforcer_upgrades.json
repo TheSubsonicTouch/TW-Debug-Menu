@@ -1,0 +1,1162 @@
+{
+ "10093863115435175513": {
+  "card": true,
+  "description": "+155 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health X",
+  "rarity": "Rare",
+  "xpLevel": 39
+ },
+ "10271598599909672987": {
+  "card": true,
+  "description": "Mount downed NPCs to follow up with punch combo",
+  "icon": "upgrade_512-epic-combat-ground_pound",
+  "name": "Ground and Pound",
+  "rarity": "Common",
+  "xpLevel": 8
+ },
+ "1031920886206075286": {
+  "card": true,
+  "description": "+170 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health XI",
+  "rarity": "VeryRare",
+  "xpLevel": 43
+ },
+ "10373335093150159100": {
+  "card": true,
+  "description": "+100 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health VI",
+  "rarity": "Rare",
+  "xpLevel": 23
+ },
+ "10487875175661660510": {
+  "card": true,
+  "description": "Run 20% faster",
+  "icon": "upgrade_128-gold-speed-movement",
+  "name": "Movement Speed",
+  "rarity": "VeryRare",
+  "xpLevel": 4
+ },
+ "1054949565830656464": {
+  "card": true,
+  "description": "Increases Stun Duration +80",
+  "icon": "upgrade_128-bronze-time-stun",
+  "name": "Superior Stun IV",
+  "rarity": "Common",
+  "xpLevel": 42
+ },
+ "1073352343945934884": {
+  "card": true,
+  "description": "+5 to your unarmed strike, grapple and counter levels",
+  "icon": "upgrade_128-gold-dmg-strike",
+  "name": "Iron Fist V",
+  "rarity": "VeryRare",
+  "xpLevel": 50
+ },
+ "10928725266203552877": {
+  "card": true,
+  "description": "+2 Levels to Firearm Defense ",
+  "icon": "upgrade_128-bronze-toughness-ranged",
+  "name": "Body Armor II",
+  "rarity": "Common",
+  "xpLevel": 17
+ },
+ "11086394272972950231": {
+  "card": true,
+  "description": "+1 Level to Unarmed Defense ",
+  "icon": "upgrade_128-bronze-toughness-melee",
+  "name": "Tough Guy I",
+  "rarity": "Common",
+  "xpLevel": 1
+ },
+ "11159275877942588733": {
+  "card": true,
+  "description": "Combat Meter charges 80% based on the damage you deal",
+  "icon": "upgrade_128-gold-time-combat_charge",
+  "name": "Combat Focus IV",
+  "rarity": "VeryRare",
+  "xpLevel": 36
+ },
+ "11395318681373050130": {
+  "card": true,
+  "description": "+2 Levels to Firearm and Explosive Defense ",
+  "icon": "upgrade_128-silver-toughness-ranged",
+  "name": "Body Armor II",
+  "rarity": "Rare",
+  "xpLevel": 21
+ },
+ "11474081060903977551": {
+  "card": true,
+  "description": "Increase your attack melee speed +15",
+  "icon": "upgrade_128-silver-speed-attack",
+  "name": "Attack Speed",
+  "rarity": "Rare",
+  "xpLevel": 10
+ },
+ "11686584913936690741": {
+  "card": true,
+  "description": "Thrown blunt weapons stun enemies",
+  "icon": "upgrade_128-bronze-stun-thrown_blunt",
+  "name": "Golden Arm",
+  "rarity": "Common",
+  "xpLevel": 7
+ },
+ "11923295187820879670": {
+  "card": true,
+  "description": "Grapples and Strikes can now trigger environmental kills",
+  "icon": "upgrade_128-gold-xdmg-combat_props",
+  "name": "Environmentalist",
+  "rarity": "VeryRare",
+  "xpLevel": 12
+ },
+ "12001369879977280462": {
+  "card": true,
+  "description": "Tap the attack button after a charge attack to follow up with a powerful kick",
+  "icon": "upgrade_128-bronze-dmg-charge_kick_follow_up",
+  "name": "New Move: Charge Kick Follow Up",
+  "rarity": "Common",
+  "xpLevel": 5
+ },
+ "12016194897602703011": {
+  "card": true,
+  "description": "+4 to your unarmed strike and grapple levels",
+  "icon": "upgrade_128-silver-dmg-strike",
+  "name": "Iron Fist IV",
+  "rarity": "Rare",
+  "xpLevel": 44
+ },
+ "12051899802257518267": {
+  "card": true,
+  "description": "Increases your health regen cap by 160",
+  "icon": "upgrade_128-silver-health-low_threshold",
+  "name": "Health Regen Cap IV",
+  "rarity": "Rare",
+  "xpLevel": 30
+ },
+ "12054542655944396989": {
+  "card": true,
+  "description": "+40 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health II",
+  "rarity": "Rare",
+  "xpLevel": 7
+ },
+ "12129949713206725889": {
+  "card": true,
+  "description": "+3 Levels to Firearm, Explosive and Melee Weapon Defense ",
+  "icon": "upgrade_128-gold-toughness-ranged",
+  "name": "Body Armor III",
+  "rarity": "VeryRare",
+  "xpLevel": 37
+ },
+ "12320669225756271280": {
+  "card": true,
+  "description": "Combat Meter charges 35% based on the damage you deal",
+  "icon": "upgrade_128-bronze-time-combat_charge",
+  "name": "Combat Focus III",
+  "rarity": "Common",
+  "xpLevel": 29
+ },
+ "12480153238735040063": {
+  "card": true,
+  "description": "+1 Level to Firearm, Explosive and Melee Weapon Defense ",
+  "icon": "upgrade_128-gold-toughness-ranged",
+  "name": "Body Armor I",
+  "rarity": "VeryRare",
+  "xpLevel": 13
+ },
+ "12569029421264549769": {
+  "card": true,
+  "description": "Combat Meter charges 65% based on the damage you deal",
+  "icon": "upgrade_128-silver-time-combat_charge",
+  "name": "Combat Focus V",
+  "rarity": "Rare",
+  "xpLevel": 44
+ },
+ "12838311892586572619": {
+  "card": true,
+  "description": "+35 HP",
+  "icon": "upgrade_128-bronze-health-max",
+  "name": "Max Health II",
+  "rarity": "Common",
+  "xpLevel": 7
+ },
+ "12872385748095067849": {
+  "card": true,
+  "description": "Increases your health regen cap by 25",
+  "icon": "upgrade_128-bronze-health-low_threshold",
+  "name": "Health Regen Cap I",
+  "rarity": "Common",
+  "xpLevel": 1
+ },
+ "12927674128513567296": {
+  "card": true,
+  "description": "+3 to your Unarmed Strike level",
+  "icon": "upgrade_128-bronze-dmg-strike",
+  "name": "Iron Fist III",
+  "rarity": "Common",
+  "xpLevel": 28
+ },
+ "12938338982078830311": {
+  "card": true,
+  "description": "Combat Meter charges 15% based on the damage you deal",
+  "icon": "upgrade_128-bronze-time-combat_charge",
+  "name": "Combat Focus I",
+  "rarity": "Common",
+  "xpLevel": 8
+ },
+ "12980061061938228098": {
+  "card": true,
+  "description": "Increases Stun Duration +40",
+  "icon": "upgrade_128-bronze-time-stun",
+  "name": "Superior Stun II",
+  "rarity": "Common",
+  "xpLevel": 21
+ },
+ "13027085553606319400": {
+  "card": true,
+  "description": "Increases your health regen cap by 75",
+  "icon": "upgrade_128-gold-health-low_threshold",
+  "name": "Health Regen Cap I",
+  "rarity": "VeryRare",
+  "xpLevel": 1
+ },
+ "13233058462466826906": {
+  "card": true,
+  "description": "Increases range of Action Hijack",
+  "icon": "upgrade_128-bronze-vehicles-action_hijack",
+  "name": "Unjust Cause",
+  "rarity": "Common",
+  "xpLevel": 8
+ },
+ "13247412605941990988": {
+  "card": true,
+  "description": "+115 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health VII",
+  "rarity": "Rare",
+  "xpLevel": 27
+ },
+ "13541906053194471184": {
+  "card": true,
+  "description": "When vault shooting: Increases focus time and makes you harder to hit",
+  "icon": "upgrade_128-silver-toughness-vault",
+  "name": "Action Hero",
+  "rarity": "Rare",
+  "xpLevel": 26
+ },
+ "13752504350663846215": {
+  "card": true,
+  "description": "+135 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health VIII",
+  "rarity": "VeryRare",
+  "xpLevel": 31
+ },
+ "1383002275237054064": {
+  "card": true,
+  "description": "+70 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health IV",
+  "rarity": "Rare",
+  "xpLevel": 15
+ },
+ "13887082207763210575": {
+  "card": true,
+  "description": "+5 Levels to Unarmed Defense ",
+  "icon": "upgrade_128-bronze-toughness-melee",
+  "name": "Tough Guy V",
+  "rarity": "Common",
+  "xpLevel": 50
+ },
+ "14252129433353822929": {
+  "card": true,
+  "description": "+3 Levels to Firearm and Explosive Defense ",
+  "icon": "upgrade_128-silver-toughness-ranged",
+  "name": "Body Armor III",
+  "rarity": "Rare",
+  "xpLevel": 33
+ },
+ "14354936810001754170": {
+  "card": true,
+  "description": "+145 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health IX",
+  "rarity": "VeryRare",
+  "xpLevel": 35
+ },
+ "14377098854292893790": {
+  "card": true,
+  "description": "+5 to your Unarmed Strike level",
+  "icon": "upgrade_128-bronze-dmg-strike",
+  "name": "Iron Fist V",
+  "rarity": "Common",
+  "xpLevel": 50
+ },
+ "1448265166803081671": {
+  "card": true,
+  "description": "+140 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health IX",
+  "rarity": "Rare",
+  "xpLevel": 35
+ },
+ "14999990739780212996": {
+  "card": true,
+  "description": "+1 to your unarmed strike, grapple and counter levels",
+  "icon": "upgrade_128-gold-dmg-strike",
+  "name": "Iron Fist I",
+  "rarity": "VeryRare",
+  "xpLevel": 12
+ },
+ "1503367466975487632": {
+  "card": true,
+  "description": "+180 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health XII",
+  "rarity": "Rare",
+  "xpLevel": 46
+ },
+ "15178311088649312563": {
+  "card": true,
+  "description": "Combat Meter Restores 30% more health when activated",
+  "icon": "upgrade_128-silver-health-combat",
+  "name": "Self Healing III",
+  "rarity": "Rare",
+  "xpLevel": 30
+ },
+ "15215047658748521137": {
+  "card": true,
+  "description": "+175 HP",
+  "icon": "upgrade_128-bronze-health-max",
+  "name": "Max Health XII",
+  "rarity": "Common",
+  "xpLevel": 46
+ },
+ "15306835677114277384": {
+  "card": true,
+  "description": "Increases your health regen cap by 285",
+  "icon": "upgrade_128-silver-health-low_threshold",
+  "name": "Health Regen Cap VI",
+  "rarity": "Rare",
+  "xpLevel": 50
+ },
+ "15526474533655601591": {
+  "card": true,
+  "description": "Attack and run speed both 25% faster",
+  "icon": "upgrade_128-epic-speed-lightning",
+  "name": "Lightning Fast",
+  "rarity": "Epic",
+  "xpLevel": 1
+ },
+ "15550269871406249268": {
+  "card": true,
+  "description": "+4 to your unarmed strike, grapple and counter levels",
+  "icon": "upgrade_128-gold-dmg-strike",
+  "name": "Iron Fist IV",
+  "rarity": "VeryRare",
+  "xpLevel": 48
+ },
+ "15647652352319974538": {
+  "card": true,
+  "description": "Jump towards your opponent with a deceptive and powerful punch",
+  "icon": "upgrade_512-epic-combat-superman",
+  "name": "Super Punch",
+  "rarity": "VeryRare",
+  "xpLevel": 8
+ },
+ "16087901692807219312": {
+  "card": true,
+  "description": "Combat Meter charges 30% based on the damage you deal",
+  "icon": "upgrade_128-silver-time-combat_charge",
+  "name": "Combat Focus II",
+  "rarity": "Rare",
+  "xpLevel": 18
+ },
+ "16133400405900606340": {
+  "card": true,
+  "description": "Increase your attack melee speed +10",
+  "icon": "upgrade_128-bronze-speed-attack",
+  "name": "Attack Speed",
+  "rarity": "Common",
+  "xpLevel": 10
+ },
+ "16225727732785878296": {
+  "card": true,
+  "description": "+3 Levels to Unarmed Defense ",
+  "icon": "upgrade_128-bronze-toughness-melee",
+  "name": "Tough Guy III",
+  "rarity": "Common",
+  "xpLevel": 26
+ },
+ "16241010608564177439": {
+  "card": true,
+  "description": "Combat Meter charges 55% based on the damage you deal",
+  "icon": "upgrade_128-bronze-time-combat_charge",
+  "name": "Combat Focus V",
+  "rarity": "Common",
+  "xpLevel": 44
+ },
+ "16435515331511456172": {
+  "card": true,
+  "description": "Increases your health regen cap by 155",
+  "icon": "upgrade_128-gold-health-low_threshold",
+  "name": "Health Regen Cap III",
+  "rarity": "VeryRare",
+  "xpLevel": 20
+ },
+ "16635084163361338540": {
+  "card": true,
+  "description": "Increases your health regen cap by 90",
+  "icon": "upgrade_128-silver-health-low_threshold",
+  "name": "Health Regen Cap II",
+  "rarity": "Rare",
+  "xpLevel": 10
+ },
+ "16693814336718183875": {
+  "card": true,
+  "description": "+120 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health VII",
+  "rarity": "VeryRare",
+  "xpLevel": 27
+ },
+ "16767591587232365404": {
+  "card": true,
+  "description": "Increases your health regen cap by 50",
+  "icon": "upgrade_128-silver-health-low_threshold",
+  "name": "Health Regen Cap I",
+  "rarity": "Rare",
+  "xpLevel": 1
+ },
+ "17186119506138082725": {
+  "card": true,
+  "description": "Combat Meter charges 40% based on the damage you deal",
+  "icon": "upgrade_128-gold-time-combat_charge",
+  "name": "Combat Focus II",
+  "rarity": "VeryRare",
+  "xpLevel": 18
+ },
+ "17377182521208351092": {
+  "card": true,
+  "description": "+95 HP",
+  "icon": "upgrade_128-bronze-health-max",
+  "name": "Max Health VI",
+  "rarity": "Common",
+  "xpLevel": 23
+ },
+ "17456085566683215023": {
+  "card": true,
+  "description": "Increases your health regen cap by 185",
+  "icon": "upgrade_128-gold-health-low_threshold",
+  "name": "Health Regen Cap IV",
+  "rarity": "VeryRare",
+  "xpLevel": 30
+ },
+ "17568061012405189258": {
+  "card": true,
+  "description": "Combat Meter charges 30% based on the damage you deal",
+  "icon": "upgrade_128-gold-time-combat_charge",
+  "name": "Combat Focus I",
+  "rarity": "VeryRare",
+  "xpLevel": 8
+ },
+ "17873607908331190651": {
+  "card": true,
+  "description": "+105 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health VI",
+  "rarity": "VeryRare",
+  "xpLevel": 23
+ },
+ "17888018172945430738": {
+  "card": true,
+  "description": "+1 Level to Firearm and Explosive Defense ",
+  "icon": "upgrade_128-silver-toughness-ranged",
+  "name": "Body Armor I",
+  "rarity": "Rare",
+  "xpLevel": 9
+ },
+ "18086158451157350956": {
+  "card": true,
+  "description": "+2 to your unarmed strike and grapple levels",
+  "icon": "upgrade_128-silver-dmg-strike",
+  "name": "Iron Fist II",
+  "rarity": "Rare",
+  "xpLevel": 20
+ },
+ "18162903090081254602": {
+  "card": true,
+  "description": "+150 HP",
+  "icon": "upgrade_128-bronze-health-max",
+  "name": "Max Health X",
+  "rarity": "Common",
+  "xpLevel": 39
+ },
+ "18415294275188271349": {
+  "card": true,
+  "description": "Combat Meter Restores 10% more health when activated",
+  "icon": "upgrade_128-silver-health-combat",
+  "name": "Self Healing I",
+  "rarity": "Rare",
+  "xpLevel": 10
+ },
+ "1866328978712729990": {
+  "card": true,
+  "description": "Grapples can now trigger environmental kills",
+  "icon": "upgrade_128-silver-xdmg-combat_props",
+  "name": "Environmentalist",
+  "rarity": "Rare",
+  "xpLevel": 12
+ },
+ "1883673614170766260": {
+  "card": true,
+  "description": "+4 Levels to Firearm Defense ",
+  "icon": "upgrade_128-bronze-toughness-ranged",
+  "name": "Body Armor IV",
+  "rarity": "Common",
+  "xpLevel": 41
+ },
+ "1909700678687523248": {
+  "card": true,
+  "description": "Combat Meter Restores 20% more health when activated",
+  "icon": "upgrade_128-silver-health-combat",
+  "name": "Self Healing II",
+  "rarity": "Rare",
+  "xpLevel": 20
+ },
+ "1943733570197524126": {
+  "card": true,
+  "description": "Increases your health regen cap by 105",
+  "icon": "upgrade_128-bronze-health-low_threshold",
+  "name": "Health Regen Cap III",
+  "rarity": "Common",
+  "xpLevel": 20
+ },
+ "1992970622882093438": {
+  "card": true,
+  "description": "+4 to your Unarmed Strike level",
+  "icon": "upgrade_128-bronze-dmg-strike",
+  "name": "Iron Fist IV",
+  "rarity": "Common",
+  "xpLevel": 40
+ },
+ "2018780699732764184": {
+  "card": true,
+  "description": "Increases your health regen cap by 130",
+  "icon": "upgrade_128-silver-health-low_threshold",
+  "name": "Health Regen Cap III",
+  "rarity": "Rare",
+  "xpLevel": 20
+ },
+ "2141348012141623397": {
+  "card": true,
+  "description": "+1 to your unarmed strike and grapple levels",
+  "icon": "upgrade_128-silver-dmg-strike",
+  "name": "Iron Fist I",
+  "rarity": "Rare",
+  "xpLevel": 8
+ },
+ "2163987565888606964": {
+  "card": true,
+  "description": "Unlocks crippling strikes. Perform a grapple-strike-heavy strike combo to use.",
+  "icon": "upgrade_128-bronze-xdmg-disabling",
+  "name": "Bonebreaker",
+  "rarity": "Common",
+  "xpLevel": 8
+ },
+ "2223821121755525474": {
+  "card": true,
+  "description": "Increases Stun Duration +60",
+  "icon": "upgrade_128-bronze-time-stun",
+  "name": "Superior Stun III",
+  "rarity": "Common",
+  "xpLevel": 32
+ },
+ "2305418539004681476": {
+  "card": true,
+  "description": "Combat Meter charges 55% based on the damage you deal",
+  "icon": "upgrade_128-silver-time-combat_charge",
+  "name": "Combat Focus IV",
+  "rarity": "Rare",
+  "xpLevel": 36
+ },
+ "2326199809533678830": {
+  "card": true,
+  "description": "When vault shooting: Increases focus time, makes you harder to hit and makes assault rifles more accurate",
+  "icon": "upgrade_128-gold-toughness-vault",
+  "name": "Action Hero",
+  "rarity": "VeryRare",
+  "xpLevel": 32
+ },
+ "234276859150026041": {
+  "card": true,
+  "description": "+3 Level to Unarmed, Counter and Grapple Defense ",
+  "icon": "upgrade_128-gold-toughness-melee",
+  "name": "Tough Guy III",
+  "rarity": "VeryRare",
+  "xpLevel": 34
+ },
+ "2402854358736011427": {
+  "card": true,
+  "description": "+125 HP",
+  "icon": "upgrade_128-bronze-health-max",
+  "name": "Max Health VIII",
+  "rarity": "Common",
+  "xpLevel": 31
+ },
+ "2408293789737910938": {
+  "card": true,
+  "description": "Increases your health regen cap by 230",
+  "icon": "upgrade_128-silver-health-low_threshold",
+  "name": "Health Regen Cap V",
+  "rarity": "Rare",
+  "xpLevel": 40
+ },
+ "2472684110907452152": {
+  "card": true,
+  "description": "+90 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health V",
+  "rarity": "VeryRare",
+  "xpLevel": 19
+ },
+ "2525719009972637449": {
+  "card": true,
+  "description": "Combat Meter charges 50% based on the damage you deal",
+  "icon": "upgrade_128-gold-time-combat_charge",
+  "name": "Combat Focus III",
+  "rarity": "VeryRare",
+  "xpLevel": 29
+ },
+ "2610093896503327343": {
+  "card": false,
+  "description": "Increases your health regen cap by 205",
+  "icon": "upgrade_128-bronze-health-low_threshold",
+  "name": "Health Regen Cap V",
+  "rarity": "Common",
+  "xpLevel": 40
+ },
+ "2779163704120532547": {
+  "card": true,
+  "description": "+4 Levels to Unarmed and Counter Defense ",
+  "icon": "upgrade_128-silver-toughness-melee",
+  "name": "Tough Guy IV",
+  "rarity": "Rare",
+  "xpLevel": 38
+ },
+ "2855966361572531821": {
+  "card": true,
+  "description": "+1 Level to Firearm Defense ",
+  "icon": "upgrade_128-bronze-toughness-ranged",
+  "name": "Body Armor I",
+  "rarity": "Common",
+  "xpLevel": 1
+ },
+ "3013578294601340557": {
+  "card": false,
+  "description": "",
+  "icon": "",
+  "name": "",
+  "rarity": "Common",
+  "xpLevel": 0
+ },
+ "3523584701915708911": {
+  "card": true,
+  "description": "+4 Levels to Firearm and Explosive Defense ",
+  "icon": "upgrade_128-silver-toughness-ranged",
+  "name": "Body Armor IV",
+  "rarity": "Rare",
+  "xpLevel": 45
+ },
+ "358443674347724166": {
+  "card": true,
+  "description": "Unlocks crippling strikes, increases injury time +50, and injured thugs can be KO'd in one hit. Perform a grapple-strike-heavy strike combo to use.",
+  "icon": "upgrade_128-gold-xdmg-disabling",
+  "name": "Bonebreaker",
+  "rarity": "VeryRare",
+  "xpLevel": 8
+ },
+ "3614641533313002469": {
+  "card": true,
+  "description": "Increases your health regen cap by 270",
+  "icon": "upgrade_128-bronze-health-low_threshold",
+  "name": "Health Regen Cap VI",
+  "rarity": "Common",
+  "xpLevel": 50
+ },
+ "3668075104500443250": {
+  "card": true,
+  "description": "+130 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health VIII",
+  "rarity": "Rare",
+  "xpLevel": 31
+ },
+ "3684830704081039224": {
+  "card": true,
+  "description": "+1 Level to Unarmed and Counter Defense ",
+  "icon": "upgrade_128-silver-toughness-melee",
+  "name": "Tough Guy I",
+  "rarity": "Rare",
+  "xpLevel": 6
+ },
+ "3744075014558714936": {
+  "card": true,
+  "description": "Run 15% faster",
+  "icon": "upgrade_128-silver-speed-movement",
+  "name": "Movement Speed",
+  "rarity": "Rare",
+  "xpLevel": 4
+ },
+ "3789867784800737031": {
+  "card": false,
+  "description": "",
+  "icon": "",
+  "name": "",
+  "rarity": "Common",
+  "xpLevel": 0
+ },
+ "4071935853833225923": {
+  "card": true,
+  "description": "Combat Meter Restores 50% more health when activated",
+  "icon": "upgrade_128-silver-health-combat",
+  "name": "Self Healing V",
+  "rarity": "Rare",
+  "xpLevel": 50
+ },
+ "4546397657642019991": {
+  "card": true,
+  "description": "+3 Levels to Firearm Defense ",
+  "icon": "upgrade_128-bronze-toughness-ranged",
+  "name": "Body Armor III",
+  "rarity": "Common",
+  "xpLevel": 29
+ },
+ "4569666881396209274": {
+  "card": false,
+  "description": "",
+  "icon": "",
+  "name": "",
+  "rarity": "Common",
+  "xpLevel": 0
+ },
+ "4725009287993256246": {
+  "card": true,
+  "description": "+2 Levels to Firearm, Explosive and Melee Weapon Defense ",
+  "icon": "upgrade_128-gold-toughness-ranged",
+  "name": "Body Armor II",
+  "rarity": "VeryRare",
+  "xpLevel": 25
+ },
+ "4814352703314978592": {
+  "card": true,
+  "description": "+190 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health XIII",
+  "rarity": "Rare",
+  "xpLevel": 50
+ },
+ "4944661174343054772": {
+  "card": true,
+  "description": "+45 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health II",
+  "rarity": "VeryRare",
+  "xpLevel": 7
+ },
+ "4996983363181271003": {
+  "card": false,
+  "description": "",
+  "icon": "",
+  "name": "",
+  "rarity": "Common",
+  "xpLevel": 0
+ },
+ "5083813532638954985": {
+  "card": true,
+  "description": "+2 Levels to Unarmed Defense ",
+  "icon": "upgrade_128-bronze-toughness-melee",
+  "name": "Tough Guy II",
+  "rarity": "Common",
+  "xpLevel": 14
+ },
+ "5085718062683585351": {
+  "card": true,
+  "description": "+65 HP",
+  "icon": "upgrade_128-bronze-health-max",
+  "name": "Max Health IV",
+  "rarity": "Common",
+  "xpLevel": 15
+ },
+ "5147351217500476681": {
+  "card": true,
+  "description": "Run 10% faster",
+  "icon": "upgrade_128-bronze-speed-movement",
+  "name": "Movement Speed",
+  "rarity": "Common",
+  "xpLevel": 3
+ },
+ "5316839523268659248": {
+  "card": true,
+  "description": "+185 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health XII",
+  "rarity": "VeryRare",
+  "xpLevel": 46
+ },
+ "536228347166516144": {
+  "card": true,
+  "description": "+4 Levels to Unarmed Defense ",
+  "icon": "upgrade_128-bronze-toughness-melee",
+  "name": "Tough Guy IV",
+  "rarity": "Common",
+  "xpLevel": 38
+ },
+ "5495844204230207906": {
+  "card": true,
+  "description": "+165 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health XI",
+  "rarity": "Rare",
+  "xpLevel": 43
+ },
+ "5605008927480838311": {
+  "card": true,
+  "description": "+5 Levels to Unarmed and Counter Defense ",
+  "icon": "upgrade_128-silver-toughness-melee",
+  "name": "Tough Guy V",
+  "rarity": "Rare",
+  "xpLevel": 50
+ },
+ "5700636919956588138": {
+  "card": true,
+  "description": "+2 Levels to Unarmed and Counter Defense ",
+  "icon": "upgrade_128-silver-toughness-melee",
+  "name": "Tough Guy II",
+  "rarity": "Rare",
+  "xpLevel": 18
+ },
+ "5877081017970200010": {
+  "card": true,
+  "description": "Increases your health regen cap by 115",
+  "icon": "upgrade_128-gold-health-low_threshold",
+  "name": "Health Regen Cap II",
+  "rarity": "VeryRare",
+  "xpLevel": 10
+ },
+ "59411311065163854": {
+  "card": true,
+  "description": "+1 to your Unarmed Strike level",
+  "icon": "upgrade_128-bronze-dmg-strike",
+  "name": "Iron Fist I",
+  "rarity": "Common",
+  "xpLevel": 4
+ },
+ "6128684478646239111": {
+  "card": true,
+  "description": "+160 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health X",
+  "rarity": "VeryRare",
+  "xpLevel": 39
+ },
+ "6175693387075549888": {
+  "card": true,
+  "description": "Increases focus time when vault shooting",
+  "icon": "upgrade_128-bronze-toughness-vault",
+  "name": "Action Hero",
+  "rarity": "Common",
+  "xpLevel": 22
+ },
+ "6229310170125944379": {
+  "card": true,
+  "description": "Increases your health regen cap by 255",
+  "icon": "upgrade_128-gold-health-low_threshold",
+  "name": "Health Regen Cap V",
+  "rarity": "VeryRare",
+  "xpLevel": 40
+ },
+ "6362264660668888354": {
+  "card": true,
+  "description": "+1 Level to Unarmed, Counter and Grapple Defense ",
+  "icon": "upgrade_128-gold-toughness-melee",
+  "name": "Tough Guy I",
+  "rarity": "VeryRare",
+  "xpLevel": 10
+ },
+ "6510055195470506674": {
+  "card": true,
+  "description": "+4 Levels to Firearm, Explosive and Melee Weapon Defense ",
+  "icon": "upgrade_128-gold-toughness-ranged",
+  "name": "Body Armor IV",
+  "rarity": "VeryRare",
+  "xpLevel": 49
+ },
+ "6877244840737769333": {
+  "card": true,
+  "description": "+60 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health III",
+  "rarity": "VeryRare",
+  "xpLevel": 11
+ },
+ "6901304493152992326": {
+  "card": true,
+  "description": "Replace the standard melee attacks while holding weapons with special brutal strikes",
+  "icon": "upgrade_128-silver-dmg-firearm_strike",
+  "name": "New Move: Firearm Strikes",
+  "rarity": "Rare",
+  "xpLevel": 7
+ },
+ "7076386151767854695": {
+  "card": true,
+  "description": "+2 to your Unarmed Strike level",
+  "icon": "upgrade_128-bronze-dmg-strike",
+  "name": "Iron Fist II",
+  "rarity": "Common",
+  "xpLevel": 16
+ },
+ "7116431085617847030": {
+  "card": true,
+  "description": "+85 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health V",
+  "rarity": "Rare",
+  "xpLevel": 19
+ },
+ "7213428772905897135": {
+  "card": true,
+  "description": "Combat Meter Restores 40% more health when activated",
+  "icon": "upgrade_128-silver-health-combat",
+  "name": "Self Healing IV",
+  "rarity": "Rare",
+  "xpLevel": 40
+ },
+ "7239112750812977045": {
+  "card": true,
+  "description": "+75 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health IV",
+  "rarity": "VeryRare",
+  "xpLevel": 15
+ },
+ "7422639600730648706": {
+  "card": true,
+  "description": "Extra damage finisher for 5 hit combos with knock down",
+  "icon": "upgrade_128-silver-xdmg-final_hit_combo",
+  "name": "New Move: Space Maker",
+  "rarity": "Rare",
+  "xpLevel": 14
+ },
+ "7492773755231456767": {
+  "card": true,
+  "description": "Increase your attack melee speed +20",
+  "icon": "upgrade_128-gold-speed-attack",
+  "name": "Attack Speed",
+  "rarity": "VeryRare",
+  "xpLevel": 10
+ },
+ "7855037038794877772": {
+  "card": true,
+  "description": "Combat Meter charges 45% based on the damage you deal",
+  "icon": "upgrade_128-silver-time-combat_charge",
+  "name": "Combat Focus III",
+  "rarity": "Rare",
+  "xpLevel": 29
+ },
+ "790703446314962635": {
+  "card": true,
+  "description": "+55 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health III",
+  "rarity": "Rare",
+  "xpLevel": 11
+ },
+ "8208450231918675864": {
+  "card": true,
+  "description": "+30 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health I",
+  "rarity": "VeryRare",
+  "xpLevel": 1
+ },
+ "8283608791400145600": {
+  "card": true,
+  "description": "+3 to your unarmed strike, grapple and counter levels",
+  "icon": "upgrade_128-gold-dmg-strike",
+  "name": "Iron Fist III",
+  "rarity": "VeryRare",
+  "xpLevel": 36
+ },
+ "8315157929884114825": {
+  "card": true,
+  "description": "Increases your health regen cap by 300",
+  "icon": "upgrade_128-gold-health-low_threshold",
+  "name": "Health Regen Cap VI",
+  "rarity": "VeryRare",
+  "xpLevel": 50
+ },
+ "8471441296858559837": {
+  "card": true,
+  "description": "Focus on an enemy and tap run to perform a roll over",
+  "icon": "upgrade_128-silver-dmg-surprise_switch",
+  "name": "New Move: Surprise Switch",
+  "rarity": "Rare",
+  "xpLevel": 3
+ },
+ "8509360046968861390": {
+  "card": true,
+  "description": "+200 HP",
+  "icon": "upgrade_128-gold-health-max",
+  "name": "Max Health XIII",
+  "rarity": "VeryRare",
+  "xpLevel": 50
+ },
+ "8535827351931046167": {
+  "card": true,
+  "description": "Combat Meter charges 100% based on the damage you deal",
+  "icon": "upgrade_128-gold-time-combat_charge",
+  "name": "Combat Focus V",
+  "rarity": "VeryRare",
+  "xpLevel": 44
+ },
+ "8653347251489608195": {
+  "card": true,
+  "description": "Combat Meter charges 20% based on the damage you deal",
+  "icon": "upgrade_128-silver-time-combat_charge",
+  "name": "Combat Focus I",
+  "rarity": "Rare",
+  "xpLevel": 8
+ },
+ "9017113007336827417": {
+  "card": false,
+  "description": "Increases your health regen cap by 65",
+  "icon": "upgrade_128-bronze-health-low_threshold",
+  "name": "Health Regen Cap II",
+  "rarity": "Common",
+  "xpLevel": 10
+ },
+ "9138740493005794569": {
+  "card": true,
+  "description": "Thrown blunt weapons stun enemies, Thrown blades kill",
+  "icon": "upgrade_128-silver-stun-thrown_blunt",
+  "name": "Golden Arm",
+  "rarity": "Rare",
+  "xpLevel": 7
+ },
+ "9143807926304657738": {
+  "card": false,
+  "description": "",
+  "icon": "",
+  "name": "",
+  "rarity": "Common",
+  "xpLevel": 0
+ },
+ "915301075032741425": {
+  "card": false,
+  "description": "",
+  "icon": "",
+  "name": "",
+  "rarity": "Common",
+  "xpLevel": 0
+ },
+ "9178866054421929864": {
+  "card": true,
+  "description": "+2 Level to Unarmed, Counter and Grapple Defense ",
+  "icon": "upgrade_128-gold-toughness-melee",
+  "name": "Tough Guy II",
+  "rarity": "VeryRare",
+  "xpLevel": 22
+ },
+ "9220126358673792494": {
+  "card": true,
+  "description": "+5 to your unarmed strike and grapple levels",
+  "icon": "upgrade_128-silver-dmg-strike",
+  "name": "Iron Fist V",
+  "rarity": "Rare",
+  "xpLevel": 50
+ },
+ "9273073032537439651": {
+  "card": true,
+  "description": "+4 Level to Unarmed, Counter and Grapple Defense ",
+  "icon": "upgrade_128-gold-toughness-melee",
+  "name": "Tough Guy IV",
+  "rarity": "VeryRare",
+  "xpLevel": 46
+ },
+ "9368856979493181286": {
+  "card": true,
+  "description": "+3 to your unarmed strike and grapple levels",
+  "icon": "upgrade_128-silver-dmg-strike",
+  "name": "Iron Fist III",
+  "rarity": "Rare",
+  "xpLevel": 32
+ },
+ "9438751104291820128": {
+  "card": true,
+  "description": "+2 to your unarmed strike, grapple and counter levels",
+  "icon": "upgrade_128-gold-dmg-strike",
+  "name": "Iron Fist II",
+  "rarity": "VeryRare",
+  "xpLevel": 24
+ },
+ "9565174634263308063": {
+  "card": true,
+  "description": "+5 Level to Unarmed, Counter and Grapple Defense ",
+  "icon": "upgrade_128-gold-toughness-melee",
+  "name": "Tough Guy V",
+  "rarity": "VeryRare",
+  "xpLevel": 50
+ },
+ "9565902600297494040": {
+  "card": true,
+  "description": "+3 Levels to Unarmed and Counter Defense ",
+  "icon": "upgrade_128-silver-toughness-melee",
+  "name": "Tough Guy III",
+  "rarity": "Rare",
+  "xpLevel": 30
+ },
+ "9600582715633649679": {
+  "card": true,
+  "description": "Increases your health regen cap by 145",
+  "icon": "upgrade_128-bronze-health-low_threshold",
+  "name": "Health Regen Cap IV",
+  "rarity": "Common",
+  "xpLevel": 30
+ },
+ "9625901010361877411": {
+  "card": true,
+  "description": "Increases Stun Duration +20",
+  "icon": "upgrade_128-bronze-time-stun",
+  "name": "Superior Stun I",
+  "rarity": "Common",
+  "xpLevel": 6
+ },
+ "9647731628443237497": {
+  "card": true,
+  "description": "+20 HP",
+  "icon": "upgrade_128-silver-health-max",
+  "name": "Max Health I",
+  "rarity": "Rare",
+  "xpLevel": 3
+ },
+ "9768791412798439796": {
+  "card": true,
+  "description": "Your fists burn with ethereal fire when your use your combat meter and may set enemies ablaze",
+  "icon": "upgrade_128-epic-combat-fists_fire",
+  "name": "Fists of Fire",
+  "rarity": "Epic",
+  "xpLevel": 1
+ },
+ "98189422809629085": {
+  "card": true,
+  "description": "Unlocks crippling strikes and increases cripple duration by 50 percent. Perform a grapple-strike-heavy strike combo to use.",
+  "icon": "upgrade_128-silver-xdmg-disabling",
+  "name": "Bonebreaker",
+  "rarity": "Rare",
+  "xpLevel": 8
+ }
+}

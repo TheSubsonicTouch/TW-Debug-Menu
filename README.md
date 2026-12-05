@@ -2,9 +2,14 @@
 
 Triad Wars debug menu and mod suite.
 
-`TriadWars-Menu (1).zip` is the shipped package: the offline LocalServer, the launchers,
-and build 48 of the in-game debug menu (`dinput8.dll`) with its full reference under
-`Docs/`.
+## What is in here
+
+| | |
+| --- | --- |
+| `TriadWars-Menu (1).zip` | the shipped package: the offline LocalServer, the launchers, and build 48 of the in-game debug menu (`dinput8.dll`) with its full reference under `Docs/`. `localserver/` is that server as source; `devdata/` (the analysis dump) and `state.json` (your profile) are not in git |
+| `camera/` | the **Attach to the player** camera mode, its menu row, its tests, and a script that builds `dinput8.dll` from the two source repositories |
+| `localserver/` | the local server the package runs, as source: `state.py`, `handlers.py`, `data/*.json`, `tools/` |
+| [`UNLOCK.md`](UNLOCK.md) | **Unlock all content**: what the menu press writes, what the server fills from it, and what the player ends up with |
 
 ## Source work in this repository
 
@@ -27,8 +32,24 @@ nothing is integrated, so it cannot lag or drift.
   applies the feature, and builds and checks `dinput8.dll` with zig
 
 ```sh
-python3 camera/tools/run_tests.py        # 300 camera, 38 menu and 24 path checks
+python3 camera/tools/run_tests.py        # 300 camera, 38 menu, 24 path and 16 unlock checks
 ZIG=/path/to/zig camera/tools/build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox
+```
+
+### [`localserver/`](localserver/README.md) - Unlock all content
+
+`UNLOCK > Unlock all content` used to fill the profile from the game's extracted object
+database, a file the server does not ship - so on a fresh install it failed and the game
+stayed on the tutorial's first job. The press now writes the flag (`UnlockBag.All`, an empty
+job board, a joined event) and the server fills the profile from the catalogues it ships:
+145 enforcer upgrades, 137 favour cards, all 130 weapons, 247 vehicles, 835 wardrobe pieces,
+level 50, the money to spend it with, the turf built out, the seven rivals built and always
+raidable, all 116 jobs, and every contact handing over a real card.
+
+```sh
+cd localserver/tools
+python test_unlock.py test_endpoints.py test_shops.py test_raids.py   # no server needed
+python smoke_test.py --port 8443                                      # against a live one
 ```
 
 The two repositories the menu is built from are

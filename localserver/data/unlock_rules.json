@@ -1,0 +1,9 @@
+{
+ "cardlessUpgrades": {
+  "Health Regen Cap II": "Increases your health regen cap by 65",
+  "Health Regen Cap V": "Increases your health regen cap by 205"
+ },
+ "maxRacketLevel": 10,
+ "maxXP": 17177050,
+ "note": "What the menu's Unlock all content entry needs to know about the game that it cannot read from the profile. Everything else it writes is derived from LocalServer/data/*.json, which the server ships. Extracted from devdata/gamedb.json (UFG::XPDefinitions and UFG::EnforcerUpgrade); tools/unlock_rules.py regenerates this file."
+}

@@ -15,3 +15,10 @@ camera/test_attach_menu
 .DS_Store
 Thumbs.db
 *.swp
+
+# The server checkout keeps its analysis data and the live profile out of git
+localserver/devdata
+localserver/state.json
+localserver/state.json.tmp
+__pycache__/
+*.pyc

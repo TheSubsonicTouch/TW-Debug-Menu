@@ -1,0 +1,1042 @@
+{
+ "10077323557158199385": {
+  "name": "Speedloader Morelli XL",
+  "propertySet": "sym:0x30d8787d",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "10288784990414707863": {
+  "name": "TAC Cox-12A XL",
+  "propertySet": "sym:0xded64698",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "1037758492151336049": {
+  "name": "Fast Mag JAG MPS TAC",
+  "propertySet": "sym:0xe59524c4",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "10439939203003209596": {
+  "name": "Hi Cap Cox-12 TAC",
+  "propertySet": "sym:0x5f088f20",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "10560321758078976982": {
+  "name": "Fast Mag Grummer MP TAC",
+  "propertySet": "sym:0xe8d6021d",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "10617266023120548126": {
+  "name": "TAC Morelli XL",
+  "propertySet": "sym:0xd7547df6",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "10629081286197894114": {
+  "name": "Taichi",
+  "propertySet": "sym:0x2f06c9de",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "10750743159603196134": {
+  "name": "Fast Mag Dillon .50 XL",
+  "propertySet": "sym:0x9630bb5b",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "11040077385663160930": {
+  "name": "Fast Mag Froch TacLite",
+  "propertySet": "sym:0x54e6e818",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "1111464151883289184": {
+  "name": "Stormsword",
+  "propertySet": "sym:0x8bf71568",
+  "rarity": "Rare",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "11258280997489403062": {
+  "name": "Deus-Ex Rifle",
+  "propertySet": "sym:0x72a5a40d",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "11398868662416099856": {
+  "name": "Fast Mag Cox-12A TAC",
+  "propertySet": "sym:0xb91ec961",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "11482460609089719797": {
+  "name": "JAG MPS",
+  "propertySet": "sym:0xe39eede5",
+  "rarity": "Common",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "11656218175661686023": {
+  "name": "Hi Cap Blok 9",
+  "propertySet": "sym:0x0ace3539",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "11740793114283809926": {
+  "name": "Hi Cap JAG MPS",
+  "propertySet": "sym:0x0a1c695b",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "11782919269142261036": {
+  "name": "Norton .45 TAC XL",
+  "propertySet": "sym:0xbed898f8",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "11870799036860646630": {
+  "name": "Fast Mag Cox-12 XL",
+  "propertySet": "sym:0x3d9b5ea4",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "12008045267972839875": {
+  "name": "Hi Cap Grummer MP TAC",
+  "propertySet": "sym:0x0a0159eb",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "1214470209809942761": {
+  "name": "TAC Morelli",
+  "propertySet": "sym:0xa77fe936",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "12215634410355013422": {
+  "name": "Norton .45 XL",
+  "propertySet": "sym:0x8292c7ef",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "1232231698710676529": {
+  "name": "Dillon .50 MAX",
+  "propertySet": "sym:0x54dbfe20",
+  "rarity": "Epic",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "1235204855541457794": {
+  "name": "Cox-12A",
+  "propertySet": "sym:0xa1045d0a",
+  "rarity": "Common",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "12357191273011151490": {
+  "name": "Hi Cap Shenfield GL",
+  "propertySet": "sym:0x425bbe6d",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "12789735036494848658": {
+  "name": "Shovel",
+  "propertySet": "sym:0x7d3076dc",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "12856345700774127238": {
+  "name": "Fast Mag Cox-12",
+  "propertySet": "sym:0x8f54a537",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "13009795185491625497": {
+  "name": "Cox-12 TAC",
+  "propertySet": "sym:0xaa3ccfef",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "13191755989233690045": {
+  "name": "Hi Cap Shenfield GL TAC",
+  "propertySet": "sym:0xe855b410",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "13215253653713580005": {
+  "name": "Speedloader Morelli",
+  "propertySet": "sym:0x821783ee",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "13357155502385677438": {
+  "name": "Fast Mag Dillon .50 TAC",
+  "propertySet": "sym:0xddd10ab6",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "13401240069922493019": {
+  "name": "Blok 9",
+  "propertySet": "sym:0x06cbbb70",
+  "rarity": "Common",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "1354395706446596307": {
+  "name": "Dillon .50 TAC",
+  "propertySet": "sym:0x0d6571eb",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "13882926693586864334": {
+  "name": "Fast Mag Blok 9 XL",
+  "propertySet": "sym:0x9fb28035",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "13905844538252058916": {
+  "name": "Norton .45",
+  "propertySet": "sym:0x0b889da9",
+  "rarity": "Common",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "14137025225304557555": {
+  "name": "Fast Mag Shenfield GL XL",
+  "propertySet": "sym:0xb1c7ec9b",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "14171968584929765511": {
+  "name": "Cox-12A TAC",
+  "propertySet": "sym:0xaefdd258",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "14175539570495703989": {
+  "name": "Fast Mag Norton .45 XL",
+  "propertySet": "sym:0x92f1a6ec",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "14207052480817131379": {
+  "name": "Speedloader Morelli TAC",
+  "propertySet": "sym:0xb09cf20f",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "14355889754744930511": {
+  "name": "TAC JAG MPS XL",
+  "propertySet": "sym:0x825dab3d",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "14471150485740456953": {
+  "name": "Fast Mag Grummer MP XL",
+  "propertySet": "sym:0x3f05bde6",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "14630269314015011227": {
+  "name": "JAG MPS MAX",
+  "propertySet": "sym:0xf0adde44",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "14873835030065624416": {
+  "name": "Blok 9 TAC XL",
+  "propertySet": "sym:0xb39bbe21",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "14914199958683068099": {
+  "name": "Fast Mag Norton .45 TAC",
+  "propertySet": "sym:0xd9101701",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "15059246156611603477": {
+  "name": "Hi Cap JAG MPS TAC",
+  "propertySet": "sym:0x07427f32",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "15062268632396878625": {
+  "name": "Crowbar",
+  "propertySet": "sym:0xaeca5d35",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "15113869168427363720": {
+  "name": "Shenfield GL XL",
+  "propertySet": "sym:0xc7446a62",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "15160683464884367168": {
+  "name": "Fast Mag Blok 9",
+  "propertySet": "sym:0x18b27efb",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "1516319454580594144": {
+  "name": "TAC Shenfield GL XL",
+  "propertySet": "sym:0x6d4a601f",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "15178336012867153084": {
+  "name": "Grummer MP XL",
+  "propertySet": "sym:0x82409b8d",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "15577825658461177680": {
+  "name": "Froch AR5 XL",
+  "propertySet": "sym:0xcec6510c",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "15644973904812674651": {
+  "name": "Fast Mag Shenfield GL",
+  "propertySet": "sym:0x5027f5af",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "15864257734702937489": {
+  "name": "Fast Mag Cox-12A XL",
+  "propertySet": "sym:0x395a4313",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "16013802153917313898": {
+  "name": "Cleaver",
+  "propertySet": "sym:0x1996fff1",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "16028213943473513446": {
+  "name": "Grummer MP",
+  "propertySet": "sym:0xeeddcb3c",
+  "rarity": "Common",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "16064461235727893522": {
+  "name": "Blok 9 MAX",
+  "propertySet": "sym:0x5d59c54e",
+  "rarity": "Epic",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "16169143969568099668": {
+  "name": "Cox-12 MAX",
+  "propertySet": "sym:0xff701bdf",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "16253740784163902152": {
+  "name": "JAG MPS XL",
+  "propertySet": "sym:0x8f03bd54",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "16378279108641690835": {
+  "name": "TAC Cox-12A",
+  "propertySet": "sym:0xf2877871",
+  "rarity": "Rare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "16411460014965132685": {
+  "name": "Fast Mag Cox-12 TAC",
+  "propertySet": "sym:0xbddfd4d6",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "16434787165107304663": {
+  "name": "Morelli",
+  "propertySet": "sym:0xa8866664",
+  "rarity": "Common",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "16464654898833186750": {
+  "name": "Cox-12A XL",
+  "propertySet": "sym:0x1cf6274d",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "16490631500308398185": {
+  "name": "Fast Mag Blok 9 TAC",
+  "propertySet": "sym:0xd45331d8",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "1682390139549304934": {
+  "name": "Fast Mag JAG MPS XL",
+  "propertySet": "sym:0x32469b3f",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "16842030620930548276": {
+  "name": "Blok 9 TAC",
+  "propertySet": "sym:0x04e74a85",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "16888636658202452857": {
+  "name": "Knife",
+  "propertySet": "sym:0x3d440471",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "16948475828360062998": {
+  "name": "TAC Grummer MP",
+  "propertySet": "sym:0x42f5cf8b",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "17735804243537734493": {
+  "name": "Hi Cap Cox-12A",
+  "propertySet": "sym:0x99e9f342",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "1785661528366683167": {
+  "name": "Dire Trout",
+  "propertySet": "sym:0x10c7894f",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "17901214675391404004": {
+  "name": "Hi Cap Froch AR5 TAC",
+  "propertySet": "sym:0xe1d78f7e",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "17977930943743029175": {
+  "name": "Hi Cap Froch AR5",
+  "propertySet": "sym:0x4bd98503",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "18044952079851759208": {
+  "name": "TAC Cox-12 XL",
+  "propertySet": "sym:0xda175b2f",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "18126290966687174018": {
+  "name": "Tire Iron",
+  "propertySet": "sym:0x1fbd607d",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "18407026742093654460": {
+  "name": "Froch TacLite XL",
+  "propertySet": "sym:0xc38577d5",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "196488096425860137": {
+  "name": "Silverballer",
+  "propertySet": "sym:0x7f08cdad",
+  "rarity": "Epic",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "1988419266524626199": {
+  "name": "Hi Cap Cox-12",
+  "propertySet": "sym:0x9d28eef5",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "2346830198830448720": {
+  "name": "Norton .45 TAC",
+  "propertySet": "sym:0x09a46c5c",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "2570636602571541684": {
+  "name": "Hi Cap Norton .45",
+  "propertySet": "sym:0x078d13e0",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "2797355482450855234": {
+  "name": "Baton",
+  "propertySet": "sym:0xbcda5bfe",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "2954852904550498503": {
+  "name": "Rico's Revolver",
+  "propertySet": "sym:0x7bc9d01a",
+  "rarity": "Epic",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "3296527645496150703": {
+  "name": "Fast Mag Shenfield GL TAC",
+  "propertySet": "sym:0x0a82efe6",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "3402377909738931877": {
+  "name": "The Bloody Cleaver",
+  "propertySet": "sym:0x43cad053",
+  "rarity": "Rare",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "3414438914964621657": {
+  "name": "TAC Shenfield GL",
+  "propertySet": "sym:0x7c56570e",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "4047248302197978121": {
+  "name": "Fast Mag Froch AR5 XL",
+  "propertySet": "sym:0xb845d7f5",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "4058155921817479876": {
+  "name": "Hi Cap Blok 9 TAC",
+  "propertySet": "sym:0x36846a2e",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "4631962117557808519": {
+  "name": "Fast Mag Froch AR5 TAC",
+  "propertySet": "sym:0x0300d488",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "4650807133064833301": {
+  "name": "Norton w/Taclight",
+  "propertySet": "sym:0x06b4b163",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "465740823230137944": {
+  "name": "Hammer",
+  "propertySet": "sym:0xbf365f2f",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "4762313418921068843": {
+  "name": "TAC Froch AR5",
+  "propertySet": "sym:0x75d46c60",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "4901226197732428494": {
+  "name": "TAC Froch AR5 XL",
+  "propertySet": "sym:0x64c85b71",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "5101711976159423012": {
+  "name": "Hi Cap Dillon .50 TAC",
+  "propertySet": "sym:0x3f065140",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "5125142093888515256": {
+  "name": "Morelli MAX",
+  "propertySet": "sym:0xf2333d06",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "5141226854585059454": {
+  "name": "Candy Cane",
+  "propertySet": "sym:0xf30586a8",
+  "rarity": "VeryRare",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "5223542940298458735": {
+  "name": "Fast Mag Dillon .50",
+  "propertySet": "sym:0x11304595",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "5283623485554445245": {
+  "name": "Froch AR5 MAX",
+  "propertySet": "sym:0x7aae928e",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "53115179848361566": {
+  "name": "Grummer MP MAX",
+  "propertySet": "sym:0xfdeef89d",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "5323037797137268633": {
+  "name": "Fast Mag Cox-12A",
+  "propertySet": "sym:0x8b95b880",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "5330843883255396024": {
+  "name": "Fast Mag Froch AR5",
+  "propertySet": "sym:0x59a5cec1",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "5330950512085101430": {
+  "name": "Froch TacLite",
+  "propertySet": "sym:0x129e19bd",
+  "rarity": "Rare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "5332457971887242147": {
+  "name": "Dillon .50",
+  "propertySet": "sym:0x0f49801e",
+  "rarity": "Common",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "5376169051066993230": {
+  "name": "Hi Cap Morelli TAC",
+  "propertySet": "sym:0x524ba9f9",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "571893897759971527": {
+  "name": "Froch Taclite MAX",
+  "propertySet": "sym:0x77edb457",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "5887541320178843411": {
+  "name": "Telescopic Baton",
+  "propertySet": "sym:0x4044ce61",
+  "rarity": "Rare",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "5959672470357570400": {
+  "name": "Fast Mag Grummer MP",
+  "propertySet": "sym:0x15230440",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "6180419150220931119": {
+  "name": "Gorefish",
+  "propertySet": "sym:0xd1cd0816",
+  "rarity": "Rare",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "6241397236765228627": {
+  "name": "Blok 9 XL",
+  "propertySet": "sym:0x8fd1e136",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "6253648800550016829": {
+  "name": "Hi Cap Froch TacLite",
+  "propertySet": "sym:0x469aa3da",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "6367476994177542882": {
+  "name": "Dillon .50 TAC XL",
+  "propertySet": "sym:0xba19854f",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "6569927725838632032": {
+  "name": "Resolver",
+  "propertySet": "sym:0x933980bf",
+  "rarity": "Epic",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "6759131294440745991": {
+  "name": "Fast Mag Froch Taclite XL",
+  "propertySet": "sym:0xb506f12c",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "6815044385863794618": {
+  "name": "Hi Cap Grummer MP",
+  "propertySet": "sym:0x075f4f82",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "6981375545345122592": {
+  "name": "Shenfield MAX",
+  "propertySet": "sym:0x732ca9e0",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "7348178847841739149": {
+  "name": "Fast Mag JAG MPS",
+  "propertySet": "sym:0x18602299",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "7400800775688874595": {
+  "name": "Ethereal Blade",
+  "propertySet": "sym:0x80370005",
+  "rarity": "Epic",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "75172597335181323": {
+  "name": "Morelli TAC",
+  "propertySet": "sym:0xfb05431f",
+  "rarity": "Rare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "7803246005957372640": {
+  "name": "Cox-12A MAX",
+  "propertySet": "sym:0xfbb10668",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "7923037817146655162": {
+  "name": "Machete",
+  "propertySet": "sym:0x38469d0c",
+  "rarity": "Common",
+  "slot": "Melee",
+  "type": "Melee",
+  "xpLevel": 50
+ },
+ "8007450088091622007": {
+  "name": "JAG MPS TAC",
+  "propertySet": "sym:0x4fb6e952",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "8038269756184866898": {
+  "name": "Hi Cap Morelli",
+  "propertySet": "sym:0x906bc82c",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "8043109696404804119": {
+  "name": "Blowback X-2",
+  "propertySet": "sym:0x6735adf7",
+  "rarity": "Epic",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "8096793339165521821": {
+  "name": "Cox-12",
+  "propertySet": "sym:0xa5c540bd",
+  "rarity": "Common",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "8104937339324587113": {
+  "name": "Dillon .50 XL",
+  "propertySet": "sym:0x8653da58",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "8145038288668056970": {
+  "name": "Morelli XL",
+  "propertySet": "sym:0x15741c23",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "8332655280194992856": {
+  "name": "Hi Cap Cox-12A TAC",
+  "propertySet": "sym:0x5bc99297",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ },
+ "849577357150430859": {
+  "name": "Norton .45 MAX",
+  "propertySet": "sym:0x501ae397",
+  "rarity": "Epic",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "8794999598900129327": {
+  "name": "Froch AR5",
+  "propertySet": "sym:0xb2fcc88a",
+  "rarity": "Common",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "934627943709750509": {
+  "name": "Shenfield GL",
+  "propertySet": "sym:0xbb7ef3e4",
+  "rarity": "Common",
+  "slot": "Firearm_2H",
+  "type": "Rifle",
+  "xpLevel": 50
+ },
+ "9609427752641105854": {
+  "name": "Hi Cap Norton .45 TAC",
+  "propertySet": "sym:0x3bc74cf7",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "9631066222180165283": {
+  "name": "TAC Grummer MP XL",
+  "propertySet": "sym:0x8f1e8de4",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "SMG",
+  "xpLevel": 50
+ },
+ "9644246166961284674": {
+  "name": "Hi Cap Dillon .50",
+  "propertySet": "sym:0x034c0e57",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "9661518515146085797": {
+  "name": "Fast Mag Norton .45",
+  "propertySet": "sym:0x15f15822",
+  "rarity": "VeryRare",
+  "slot": "Firearm_1H",
+  "type": "Pistol",
+  "xpLevel": 50
+ },
+ "9944406578890751213": {
+  "name": "Cox-12 XL",
+  "propertySet": "sym:0x18373afa",
+  "rarity": "VeryRare",
+  "slot": "Firearm_2H",
+  "type": "Shotgun",
+  "xpLevel": 50
+ }
+}

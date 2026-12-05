@@ -22,7 +22,7 @@ camera/src/          the camera module's sources, extended (freecam.h/.c, freeca
 camera/src/freecam_bus.*        new: the menu -> camera hand-over (no locks, one int each way)
 camera/patch/        the menu half: the row, its switch, and the patch to the menu's source
 camera/patch/upstream/          the camera module's patch, as a diff against the published sources
-camera/tools/run_tests.py       builds and runs both test binaries
+camera/tools/run_tests.py       builds and runs the test binaries
 ```
 
 `camera/src/test_freecam.c` is the camera module's own test suite, extended with the
@@ -44,11 +44,16 @@ python3 camera/tools/run_tests.py
 38 check(s), 0 failure(s)
 == menu -> camera path
 24 check(s), 0 failure(s)
+== unlock press
+16 check(s), 0 failure(s)
 ```
 
-Both are plain C99 / C++17 with no game and no Windows calls, which is the point: the two
-things that go wrong quietly - the maths of the pose, and which way the row's switch goes
-while the camera is still answering - are checked here rather than in game.
+All four are plain C99 / C++17 with no game and no Windows calls, which is the point: the
+two things that go wrong quietly - the maths of the pose, and which way the row's switch
+goes while the camera is still answering - are checked here rather than in game. The last
+one is [`unlock/`](../UNLOCK.md)'s menu half: it runs the real `unlock_all_content.cpp`
+against a real profile, then hands that profile to the local server's own python to check
+the two halves agree.
 
 ## How it works
 
