@@ -21,6 +21,12 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+def require_devdata(path):
+    """Say what is missing rather than print a traceback: devdata/ is not in git."""
+    if not os.path.exists(path):
+        raise SystemExit("no %s - devdata/ is the analysis dump, not part of the checkout;\n"
+                         "extract it from TriadWars-Menu (1).zip (LocalServer/devdata) first"
+                         % os.path.relpath(path, HERE))
 sys.path.insert(0, os.path.normpath(os.path.join(HERE, "..")))
 
 import handlers  # noqa: E402
@@ -31,6 +37,9 @@ DB_PATH = os.path.normpath(os.path.join(HERE, "..", "devdata", "gamedb.json"))
 
 def main():
     workdir = tempfile.mkdtemp(prefix="tw-shops-")
+
+    if not os.path.exists(DB_PATH):
+        require_devdata(DB_PATH)
     handlers.STATE = state.State(os.path.join(workdir, "state.json"))
     player = handlers._player()
     with open(DB_PATH, encoding="utf-8") as f:

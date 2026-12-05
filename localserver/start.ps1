@@ -1,5 +1,12 @@
 # Ensures the local Triad Wars server is listening on https://localhost:443.
 # Exits 0 when the server is up, 1 otherwise.
+#
+#   start.ps1 [-Python <path to python.exe>]
+#
+# The launcher passes the Python that came with the folder (..\python\python.exe). Without
+# -Python this looks for one on PATH, so the script still works on its own.
+param([string]$Python = "")
+
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
@@ -17,16 +24,23 @@ if (Test-Server) {
     exit 0
 }
 
-$python = (Get-Command python -ErrorAction SilentlyContinue)
-if (-not $python) {
-    Write-Host 'Python was not found on PATH. Install Python 3.9+ and try again.'
+if (-not $Python) {
+    $found = (Get-Command python -ErrorAction SilentlyContinue)
+    if (-not $found) {
+        Write-Host 'Python was not found on PATH, and no interpreter was given.'
+        exit 1
+    }
+    $Python = $found.Source
+}
+if (-not (Test-Path -LiteralPath $Python)) {
+    Write-Host "The Python at $Python does not exist."
     exit 1
 }
 
 # The client must point at localhost; UserOptions.dat.orig keeps the original.
-& $python.Source (Join-Path $here 'useroptions.py') set Environment localhost | Out-Null
+& $Python (Join-Path $here 'useroptions.py') set Environment localhost | Out-Null
 
-Start-Process -FilePath $python.Source -ArgumentList 'server.py' -WorkingDirectory $here -WindowStyle Minimized
+Start-Process -FilePath $Python -ArgumentList 'server.py' -WorkingDirectory $here -WindowStyle Minimized
 
 foreach ($i in 1..20) {
     Start-Sleep -Milliseconds 500

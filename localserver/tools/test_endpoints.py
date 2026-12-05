@@ -25,6 +25,10 @@ import handlers  # noqa: E402
 import state  # noqa: E402
 
 NAMES = os.path.join(ROOT, "devdata", "endpoint_names.txt")
+if not os.path.exists(NAMES):
+    raise SystemExit("no devdata/endpoint_names.txt - devdata/ is the analysis dump, not\n"
+                     "part of the checkout; extract it from TriadWars-Menu (1).zip\n"
+                     "(LocalServer/devdata) next to server.py first")
 # The services the client sends through (devdata/endpoints.txt names every path; which
 # service it goes to depends on the screen, so `game` answers nearly all of them and each
 # family is also registered on the service that owns it).

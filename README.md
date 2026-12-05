@@ -15,29 +15,37 @@ Triad Wars debug menu and mod suite.
 ## The drag-and-drop folder
 
 `dist/TriadWars-DragAndDrop` is one folder whose **contents** go next to `TriadWars.exe`:
-the debug menu DLL, the local server as source, the launchers, `SETUP.txt`. It is built, not
-checked in (2.6 MB, ~1 min):
+the debug menu DLL, the local server, **a whole CPython 3.13 for Windows inside `python\`**,
+the launchers, `SETUP.txt`. Nothing has to be installed - not even Python. It is built, not
+checked in (23 MB, ~30 s):
 
 ```sh
-camera/tools/build_package.sh                       # -> dist/TriadWars-DragAndDrop
+camera/tools/build_package.sh                       # -> dist/TriadWars-DragAndDrop + two zips
 TW_FREECAMERA=/path/to/TW_FreeCamera TESTING_SKYBOX=/path/to/TestingSkybox \
     camera/tools/build_package.sh                   # reuse existing checkouts
 ZIG=/path/to/zig camera/tools/build_package.sh      # if zig is not on PATH
 ```
 
+Two zips are written beside it:
+
+| Zip | For |
+| --- | --- |
+| `TriadWars-Menu-and-Server.zip` | **the one to use**: files at the root, so extract it straight into the Triad Wars folder - one action, no dragging, no subfolder |
+| `TriadWars-DragAndDrop.zip` | the same files inside a folder, for dragging by hand |
+
 It runs `camera/tools/build_dll.sh` (cloning the two source repositories if they are not
-passed in), copies `localserver/` without `devdata/`, `state.json` or `logs/`, and then
-checks the result: the DLL's strings, the files the launchers name, nothing left behind,
-and the server started on a spare port the way the launcher starts it, answering one
-request on a fresh profile. A zip of the same folder is produced next to it.
+passed in), fetches the embeddable Python from PyPI (`python-embed`, which repackages
+python.org's own zip; `TWP_SDIST_CACHE` keeps a copy), copies `localserver/` without
+`devdata/`, `state.json` or `logs/`, and then checks the result: the DLL's strings, every
+module the server imports present in `python313.zip` or as a `.pyd`, nothing left behind,
+and the server started on a spare port the way the launcher starts it.
 
 What it is not: the older `TriadWars-Menu (1).zip` with build 48 of the menu inside. The DLL
-here is built from the current sources, so it carries this repository's work; everything
-else - the server, the launchers, the guide - is the same, with the Python check in
-`Play-TriadWars.bat` and `data/outfits.json`, which is what lets `Change-Look.bat` work
-without the analysis dump. Unlocking is the menu's `Unlock all content`, or
-`python LocalServer\tools\unlock.py on` if you would rather not use the menu; `off` puts
-the story ladder back ([detail](UNLOCK.md#turning-it-on-and-off-without-the-menu)).
+here is built from the current sources, so it carries this repository's work. The launchers
+are the shipped ones adapted to the bundled Python (`package/`), and `data/outfits.json` is
+what lets `Change-Look.bat` work without the analysis dump. Unlocking is the menu's
+`Unlock all content`, or `python\python.exe LocalServer\tools\unlock.py on`; `off` puts the
+story ladder back ([detail](UNLOCK.md#turning-it-on-and-off-without-the-menu)).
 
 ## Source work in this repository
 

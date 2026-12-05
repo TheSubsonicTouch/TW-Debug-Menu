@@ -14,21 +14,23 @@ To run the pieces by hand:
     python server.py            # listens on https://127.0.0.1:443
     ..\TriadWars.exe
 
-Requirements: Python 3.9 or newer on `PATH` (standard library only), and
-port 443 free.
+Requirements: Python 3.9 or newer (standard library only) and port 443 free. The
+drag-and-drop package needs neither installing nor PATH: it carries its own Python in
+`..\python\`, and `Play-TriadWars.bat` starts the server with that copy.
 
 ## What was changed in the game folder
 
 | File | Change |
 | --- | --- |
 | `UserOptions.dat` | `Environment` switched from `prod.services.triadwars.com` to `localhost`. The original is kept as `UserOptions.dat.orig`. |
-| `Play-TriadWars.bat` | New launcher. |
+| `Play-TriadWars.bat` | New launcher; runs the Python in `python\`. |
 | `LocalServer\` | New folder (this server). |
+| `python\` | A CPython 3.13 for Windows (the embeddable build, unzipped), so the player installs nothing. Used by path; nothing is installed or registered. |
 
 `TriadWars.exe` itself is not modified, unless the optional crash patch below
 has been applied. To undo everything:
-`python LocalServer\useroptions.py restore`, then delete `LocalServer` and
-`Play-TriadWars.bat`.
+`python LocalServer\useroptions.py restore` (or `Restore-Original-Config.bat`), then delete
+`LocalServer`, `python`, `dinput8.dll` and `Play-TriadWars.bat`.
 
 ### Optional: shadow-crash patch for `TriadWars.exe`
 
