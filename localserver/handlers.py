@@ -82,6 +82,9 @@ def serialized_player_data(req, method, parts, body, query):
     with STATE.lock:
         _refresh_laundry()
         _settle_turf()
+        produced = _settle_production()
+    if produced:
+        STATE.save()
     return STATE.player_bags(mask)
 
 
@@ -428,14 +431,25 @@ def _refresh_laundry():
     return pdb
 
 
+def _settle_production():
+    """Let the rackets produce since the last read. Returns True if anything was credited."""
+    return state.produce_commodities(_player()) > 0
+
+
 def _bags(mask):
     with STATE.lock:
         _refresh_laundry()
         _settle_turf()
+        _settle_production()
     return STATE.player_bags(mask)
 
 
-ALL_OWN = state.BAG_PLAYER | state.BAG_CURRENCY | state.BAG_TURF
+# The bags this server owns and always sends back. ExportRewardsBag is one of them: it is
+# derived from the profile on every reply (state.export_rewards_bag), so the export screen
+# can open at any moment - after a raid, a market buy or a production tick - and find the
+# shipments that are actually in the warehouse. It used to be sent nowhere at all, which is
+# why an export could never be handed in.
+ALL_OWN = state.BAG_PLAYER | state.BAG_CURRENCY | state.BAG_TURF | state.BAG_EXPORT_REWARDS
 
 
 # ---- social service: leaderboards ------------------------------------------------
@@ -693,6 +707,11 @@ def raid_end(req, method, parts, body, query):
             # roster stays on the map, which is what the menu's unlock promises.
             state.start_rival_cooldown(opps[idx], everything=state.unlocked(_player()))
         STATE.data.pop("raid", None)
+        # The loot itself: one production tick off every racket still standing there. The
+        # results screen lists these under mCommodityRewards (and sells whatever the
+        # warehouse could not hold), so a raid leaves the profile with goods to export
+        # rather than only money.
+        loot = state.raid_commodity_loot(_player(), opp_data) if success else []
         face = pdb["Face"]
         favours = _award_raid_favours(_player()) if success else []
     STATE.save()
@@ -709,7 +728,7 @@ def raid_end(req, method, parts, body, query):
         mDirtyMoneyGained=dirty_gain,
         mDirtyMoneyGainedFromSafes=safe_gain,
         mSlotCooldownMinutes=0,
-        mCommodityRewards=[],
+        mCommodityRewards=loot,
         mSafeCommodityRewards=[],
         mFavoursAwarded=favours,          # favour definition UIDs, as strings
         mDataBags=_bags(ALL_OWN | state.BAG_FAVOURS),
@@ -957,7 +976,18 @@ def turf_temple_info(req, method, parts, body, query):
 
 @route("game", "turf/movetowarehouse")
 def turf_move_to_warehouse(req, method, parts, body, query):
-    return _turf_action(action=ACTION_MOVE_TO_WAREHOUSE)
+    # The racket panel's "move to warehouse": it carries the units the rackets have made
+    # into the warehouse, and the confirmation message quotes the count back as
+    # mCommodityMoved. Production normally lands there by itself (state.produce_commodities),
+    # so this moves one tick's worth of everything and reports it.
+    with STATE.lock:
+        player = _player()
+        moved = max(0, state.produce_commodities(player, force=True))
+        if moved:
+            STATE.save()
+    out = _turf_action(action=ACTION_MOVE_TO_WAREHOUSE)
+    out["mCommodityMoved"] = int(moved)
+    return out
 
 
 # ---- game service: single opponent / profiles -----------------------------------
@@ -1273,28 +1303,55 @@ def purchase(req, method, parts, body, query):
 @route("game", "blackmarket/quotes")
 def blackmarket_quotes(req, method, parts, body, query):
     # The reply is a bare ARRAY of quotes: the client indexes the root value directly, and
-    # an object here (even {"mReturnCode": 0}) crashes it.
-    quotes = []
-    for c in state.COMMODITIES:
-        if c.get("mVirtualCommodity"):
-            continue
-        floor, ceiling = float(c.get("mFloorPrice") or 0), float(c.get("mCeilingPrice") or 0)
-        sell = (floor + ceiling) / 2.0
-        buy = sell * (1.0 + float(c.get("mMarkUp") or 0))
-        quotes.append({
-            "CommodityName": c.get("mDisplayName", ""),
-            "CommodityUID": c["$uid"],
-            "BuyPrice": buy,
-            "DiscountedBuyPrice": buy,
-            "SellPrice": sell,
-            "BonusSellPrice": sell,
-            "AmountInMarket": int(c.get("mFloorUnits") or 0),
-        })
-    return quotes
+    # an object here (even {"mReturnCode": 0}) crashes it. Every member is the one its
+    # parser declares (devdata/keys_all.txt): CommodityName, CommodityUID, BuyPrice,
+    # DiscountedBuyPrice, SellPrice, BonusSellPrice, AmountInMarket. AmountInMarket is the
+    # game's own mCeilingUnits - it used to be read from mFloorUnits, a field that does not
+    # exist, so every quote claimed the market held nothing.
+    return [state.commodity_quote(uid) for uid in state.tradable_commodities()]
+
+
+@route("game", "blackmarket/buy")
+@route("game", "blackmarket/sell")
+def blackmarket_trade(req, method, parts, body, query):
+    # blackmarket/buy/<commodity uid>/<count> and blackmarket/sell/<commodity uid>/<count>.
+    # Buying pays the quote out of dirty money and puts the goods in the warehouse; selling
+    # takes them out of it and pays the quote back. Both reply with exactly the members the
+    # client's callback reads (devdata/keys_all.txt): AmountPaid, AmountBought, AmountEarned,
+    # AmountSold, the commodity itself and the bags. The old handler answered all four
+    # amounts with 0 and moved nothing, which is why buying and selling never registered.
+    uid = parts[2] if len(parts) > 2 else "0"
+    count = _int(parts[3] if len(parts) > 3 else None, 0)
+    selling = parts[1] == "sell"
+    with STATE.lock:
+        player = _player()
+        if selling:
+            earned, moved, reason = state.market_sell(player, uid, count)
+            paid = 0
+        else:
+            paid, moved, reason = state.market_buy(player, uid, count)
+            earned = 0
+        bags = _bags(ALL_OWN | state.BAG_INVENTORY)
+    STATE.save()
+    if reason:
+        return ok(mReturnCode=1, mMessage=reason, mDataBags=bags,
+                  CommodityName=state.commodity_name(uid), CommodityUID=str(uid),
+                  AmountPaid=0, AmountBought=0, AmountEarned=0, AmountSold=0.0)
+    if selling:
+        print("black market: sold %d %s for %d" % (moved, state.commodity_name(uid), earned),
+              flush=True)
+    else:
+        print("black market: bought %d %s for %d" % (moved, state.commodity_name(uid), paid),
+              flush=True)
+    return ok(mDataBags=bags, CommodityName=state.commodity_name(uid), CommodityUID=str(uid),
+              AmountPaid=int(paid), AmountBought=int(moved),
+              AmountEarned=int(earned), AmountSold=float(moved if selling else 0))
 
 
 @route("game", "blackmarket")
-def blackmarket_trade(req, method, parts, body, query):
+def blackmarket_home(req, method, parts, body, query):
+    # The market's own landing request (the paths above carry the trade). Answer it with the
+    # four amounts at zero and the bags, which is a valid "nothing bought or sold yet".
     return _ok_bags(AmountPaid=0, AmountBought=0, AmountEarned=0, AmountSold=0)
 
 
@@ -1345,8 +1402,11 @@ def export_end(req, method, parts, body, query):
         paid = state.pay_export_mission(_player(), mission, success)
         STATE.save()
     if paid["money"] or paid["face"]:
-        print("export: mission %s delivered -> +%d dirty money, +%d face (%d done)"
-              % (mission, paid["money"], paid["face"], paid["completed"]), flush=True)
+        print("export: mission %s delivered%s -> +%d dirty money, +%d face (%d done)"
+              % (mission,
+                 " (%d %s)" % (paid["amount"], state.commodity_name(paid["commodity"]))
+                 if paid.get("commodity") else "",
+                 paid["money"], paid["face"], paid["completed"]), flush=True)
     elif success and paid["capped"]:
         print("export: mission %s delivered, but the hourly export cap is full" % mission,
               flush=True)

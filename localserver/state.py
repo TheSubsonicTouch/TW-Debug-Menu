@@ -34,6 +34,11 @@ EMPTY_UID = {r["mSize"]: r["$uid"] for r in _BY_CAPTION["Empty"]}   # SMALL / ME
 TURF_TEMPLATES = DB["UFG::TurfTemplate"]
 TRIADS = DB["UFG::SelectableTriad"]
 COMMODITIES = DB["UFG::CommodityType"]
+COMMODITIES_BY_UID = {c["$uid"]: c for c in COMMODITIES}
+# The two commodities that are money rather than goods (mVirtualCommodity): a racket's
+# production of one is credited straight to the bag instead of sitting in the warehouse.
+DIRTY_MONEY_UID = "3223739389318635268"     # COMMODITY_DIRTY_MONEY
+CLEAN_MONEY_UID = "8315919229355564626"     # COMMODITY_CLEAN_MONEY
 XP_LEVELS = DB["UFG::XPDefinitions"][0]["mAuthoredXPLevels"]    # XP needed to reach each level
 METAGAME = DB["UFG::MetagameInfoWrapper"][0]                    # build/upgrade costs and times
 INFORMANT_TYPES = {i["$uid"]: i for i in DB["UFG::InformantType"]}  # contacts and their favours
@@ -371,6 +376,28 @@ ERRAND_UNSUPPORTED_STATS = {"ExportsCompleted"}
 ERRAND_UNSUPPORTED = {e["uid"] for e in ERRANDS
                       if any((c or {}).get("stat") in ERRAND_UNSUPPORTED_STATS
                              for c in e.get("conditions") or [])}
+# Jobs whose objective is a thing the server does: taking goods off the market, exporting
+# a shipment, laundering money. Those counters only move if the player presses the button
+# the job names, so handing one out on a board that never gets pressed leaves a card that
+# cannot be finished - the freeze the board had. They are offered while the faction they
+# belong to is working (see export_chain_live) and skipped otherwise, rather than sitting
+# on the board forever.
+ERRAND_ECONOMY_STATS = {"CommodityBought", "CommoditySold", "ExportsCompleted",
+                        "MoneyLaundered", "CleanMoneyEarned"}
+ERRAND_ECONOMY = {e["uid"] for e in ERRANDS
+                  if any((c or {}).get("stat") in ERRAND_ECONOMY_STATS
+                         for c in e.get("conditions") or [])}
+# Stats that belong to other players: a friend list, a friend's leaderboard position, a
+# triad's rank. Offline there is no one to add, no friend to beat and no ranked triad, so
+# these can never be ticked either - the same dead card the economy jobs were. The quests
+# that read them are only offered on an unlocked profile, whose board is the "everything"
+# one the menu promises.
+ERRAND_ONLINE_STATS = {"SocialFriendsAdded", "TopOfFriendsLeaderboard",
+                       "BeatFriendOnLeaderboard", "RaidCompletedFriendRival",
+                       "RaidCompletedRevengeRival", "CurrentTriadRank"}
+ERRAND_ONLINE = {e["uid"] for e in ERRANDS
+                 if any((c or {}).get("stat") in ERRAND_ONLINE_STATS
+                        for c in e.get("conditions") or [])}
 
 
 def export_chain_live(player):
@@ -545,6 +572,31 @@ def _fill_turf(player, index=0):
         max_level(racket)
 
 
+def _fill_warehouse(player):
+    """Stock the warehouse: one export load of every good this turf's rackets make.
+
+    An unlocked profile should be able to walk into the export screen and the black market
+    and find something there, instead of waiting out production ticks first. The amount is
+    the game's own mExportAmounts for the enforcer's level - what one export mission of that
+    commodity takes - and it respects mMaxStorage.
+    """
+    level = xp_level(player)
+    for racket in (player.get("TurfBag") or {}).get("Rackets") or []:
+        uid = _racket_output(racket)
+        if not uid or uid not in WAREHOUSE_STORAGE:
+            continue
+        need = int(_metadata_at(export_amounts(uid), level)) or 1
+        give_commodity(player, uid, need)
+    # Three missions already on the board (UFG::ExportMissionInvoker tops it up to three),
+    # so opening the export screen on an unlocked profile shows work waiting rather than an
+    # empty list. Each one reserves its own load from the goods just stocked.
+    bag = export_bag(player)
+    bag["Missions"] = []
+    for _ in range(EXPORT_MISSIONS_AT_ONCE):
+        start_export_mission(player, "unlock-%d" % len(bag["Missions"]))
+    bag["Attempted"] = 0              # the seeded missions are not runs the player made
+
+
 def _fill_bags(player):
     """Every favour, every upgrade, every weapon and every piece of clothing."""
     player["EnforcerUpgradesBag"] = [{"Item1": uid, "Item2": None} for uid in sorted(UPGRADES)]
@@ -607,6 +659,7 @@ def ensure_playable(player, index=0):
     _fill_currency(player)
     _fill_bags(player)
     _fill_turf(player, index)
+    _fill_warehouse(player)
     _fill_progress(player)
     player["UnlockBag"]["Filled"] = True
     return True
@@ -871,6 +924,12 @@ def errand_available(bag, errand, level, safehouse, now=None, bonus=False, ignor
     enabled = bool(errand.get("enabled"))
     if errand["uid"] in ERRAND_UNSUPPORTED and not (everything or export_jobs):
         return False
+    if errand["uid"] in ERRAND_ECONOMY and not (everything or export_jobs):
+        # Nothing has been bought, sold, exported or laundered on this profile yet, so the
+        # counter this job wants has never moved. See ERRAND_ECONOMY_STATS.
+        return False
+    if errand["uid"] in ERRAND_ONLINE and not everything:
+        return False                    # see ERRAND_ONLINE_STATS: nobody to do it with
     if not enabled and not (bonus and ERRAND_BONUS_JOBS) and not everything:
         return False
     if not ignore_gates and not everything:
@@ -890,6 +949,8 @@ def errand_available(bag, errand, level, safehouse, now=None, bonus=False, ignor
     if not errand.get("repeatable"):
         return False
     now = time.time() if now is None else now
+    # A repeatable job comes back after the game's own 96-hour cooldown - except on an
+    # unlocked profile, where the whole catalogue is always on offer.
     if ERRAND_REPEATABLE_COOLDOWN and now - last < ERRAND_REPEATABLE_COOLDOWN and not everything:
         return False
     return True
@@ -1008,8 +1069,25 @@ def refresh_errands(player, now=None):
         for index, slot in enumerate(bag["Slots"]):
             if slot and slot.get("State") == ERRAND_COLLECTED:
                 bag["Slots"][index] = None
+    _drop_dead_slots(bag)
     fill_errands(player, bag, now)
     return bag
+
+
+def _drop_dead_slots(bag):
+    """Remove slots whose job is gone, or whose slot index does not match its place.
+
+    A card the client cannot resolve is worse than no card: it draws a job whose definition
+    is missing (or the wrong one, when the index moved), which is the "board stops
+    responding" failure - the button does nothing because there is nothing behind it. A
+    profile edited by hand, written by an older build, or left mid-change can end up with
+    either. Clearing the slot lets fill_errands put a real job there instead.
+    """
+    for index, slot in enumerate(bag["Slots"]):
+        if not slot:
+            continue
+        if errand_definition(slot) is None or int(slot.get("SlotIndex", index)) != index:
+            bag["Slots"][index] = None
 
 
 def change_errand(player, index, now=None):
@@ -1340,6 +1418,264 @@ def pay_world_encounter_reward(player, result=1, now=None):
             "reward_type": JOB_REWARD_TYPES.get(kind, JOB_REWARD_FACE)}
 
 
+# ---- commodities: the warehouse and the black market ----------------------------
+# A turf's rackets turn one commodity into another (UFG::RacketType has mRacketInput,
+# mRacketInput2, mRacketOutput and mLevels[].mOutput1Amount), and the goods they make sit
+# in the warehouse until the player sells them on the black market
+# (blackmarket/quotes, blackmarket/buy/<commodity>/<count>, blackmarket/sell/...). The
+# warehouse holds them in TurfBag.Commodities, which is the member the client's own turf
+# parser declares (devdata/endpoints.txt: "TurfInstanceData", "Commodities"), and the cap
+# per commodity is UFG::MetagameInfoWrapper.mWarehouseStorageInfo[mMaxStorage][level].
+#
+# Nothing here invents a position or a price: the prices are mFloorPrice/mCeilingPrice/
+# mMarkUp, the caps are the game's table, and the production rate is the racket's own
+# mOutput1Amount at its current level.
+# Only the goods the warehouse table names: the two virtual commodities are money.
+WAREHOUSE_STORAGE = _WAREHOUSE_STORAGE = {}
+for _info in METAGAME.get("mWarehouseStorageInfo") or []:
+    _handle = (_info.get("mWarehouseCommodityType") or {}).get("$handle")
+    if _handle:
+        _WAREHOUSE_STORAGE[_handle] = _info.get("mMaxStorage") or []
+
+# The game's own production cycle is measured in hours (mProdTimeSeconds runs from 600 to
+# 36000 seconds, and an apothecary at level 10 makes ten units in ten hours). Offline that
+# is not a loop anybody can play, so the clock is compressed: every PRODUCTION_SECONDS each
+# racket adds COMMODITY_TICK_SHARE of the warehouse's capacity for the good it makes. The
+# capacity is the game's table (mWarehouseStorageInfo.mMaxStorage), so a full warehouse takes
+# about twenty ticks and the amounts stay in the units the rest of the data is written in.
+PRODUCTION_SECONDS = 45
+COMMODITY_TICK_SHARE = 0.05
+# A raid takes goods off the rival's rackets rather than waiting for them: one tenth of a
+# full warehouse load per racket, in the spirit of UFG::RaidReward.mSafeRewardPercentage.
+RAID_LOOT_SHARE = 0.1
+
+
+def commodity_name(uid):
+    c = COMMODITIES_BY_UID.get(str(uid)) or {}
+    return c.get("mDisplayName") or ""
+
+
+def commodity_quote(uid):
+    """The black market's four prices for one commodity, from the game's own fields."""
+    c = COMMODITIES_BY_UID.get(str(uid)) or {}
+    floor = float(c.get("mFloorPrice") or 0)
+    ceiling = float(c.get("mCeilingPrice") or 0)
+    markup = float(c.get("mMarkUp") or 0)
+    sell = (floor + ceiling) / 2.0
+    buy = sell * (1.0 + markup) if markup else sell
+    return {"CommodityUID": str(uid), "CommodityName": commodity_name(uid),
+            "BuyPrice": round(buy, 2), "DiscountedBuyPrice": round(buy, 2),
+            "SellPrice": round(sell, 2), "BonusSellPrice": round(sell, 2),
+            "AmountInMarket": int(c.get("mCeilingUnits") or 0)}
+
+
+def tradable_commodities():
+    """The quotes the black market shows: everything that is not money."""
+    return [c["$uid"] for c in COMMODITIES if not c.get("mVirtualCommodity")]
+
+
+def _commodity_bag(player):
+    """TurfBag.Commodities: one {CommodityUID, Amount} record per commodity held."""
+    bag = player.setdefault("TurfBag", {}).setdefault("Commodities", [])
+    if not isinstance(bag, list):
+        bag = player["TurfBag"]["Commodities"] = []
+    return bag
+
+
+def commodity_amount(player, uid):
+    for record in _commodity_bag(player):
+        if str(record.get("CommodityUID")) == str(uid):
+            return int(record.get("Amount") or 0)
+    return 0
+
+
+def give_commodity(player, uid, amount):
+    """Add (or take, if negative) goods in the warehouse. Money commodities pay the bag.
+
+    Returns how many were actually moved - a full warehouse stops taking goods, which is
+    what mMaxStorage is for. Money goes to CurrencyBag instead, uncapped.
+    """
+    uid, amount = str(uid), int(amount)
+    if amount == 0:
+        return 0
+    if uid == DIRTY_MONEY_UID or uid == CLEAN_MONEY_UID:
+        key = "DirtyMoney" if uid == DIRTY_MONEY_UID else "CleanMoney"
+        currency = player.setdefault("CurrencyBag", {})
+        currency[key] = str(max(0, int(currency.get(key, "0")) + amount))
+        return amount
+    cap = warehouse_capacity(player, uid)
+    have = commodity_amount(player, uid)
+    moved = max(-have, min(amount, cap - have))
+    if not moved:
+        return 0
+    bag = _commodity_bag(player)
+    for record in bag:
+        if str(record.get("CommodityUID")) == str(uid):
+            record["Amount"] = have + moved
+            break
+    else:
+        bag.append({"CommodityUID": uid, "Amount": have + moved})
+    player["TurfBag"]["Commodities"] = [r for r in bag if int(r.get("Amount") or 0) > 0]
+    return moved
+
+
+def warehouse_capacity(player, uid):
+    """How many of this commodity the warehouse holds: the game's table at its level.
+
+    mMaxStorage is one entry per warehouse level (index 0 unused); the warehouse's own
+    RacketLevel picks it. Commodities the table does not list (they are not warehouse
+    goods) are still tradeable, so they get the lowest cap in the table rather than zero.
+    """
+    table = _WAREHOUSE_STORAGE.get(str(uid))
+    if not table:
+        return 0
+    warehouse = (player.get("TurfBag") or {}).get("Turf", {}).get("Warehouse") or {}
+    level = int(warehouse.get("RacketLevel") or 1)
+    level = max(0, min(level - 1, len(table) - 1))   # mMaxStorage[0] is warehouse level 1
+    return int(table[level])
+
+
+def produce_commodities(player, now=None, force=False):
+    """Run every racket's production since the last tick. Returns how much was credited.
+
+    `force` credits one tick even when the clock has not moved, which is what the racket
+    panel's "move to warehouse" button asks for.
+
+    Each racket outputs the commodity named by its type's mRacketOutput, in the amount its
+    current level's mOutput1Amount gives, every PRODUCTION_SECONDS. The clock lives in
+    TurfBag.ProductionAt; a profile that has never been read starts it now (no windfall
+    for a save that sat on disk).
+    """
+    now = time.time() if now is None else now
+    turf = player.setdefault("TurfBag", {})
+    since = int(turf.get("ProductionAt") or 0)
+    if not since:
+        # A profile that has never produced starts its clock now - unless the call is the
+        # warehouse panel's own "collect", which is asking for a tick and gets one.
+        turf["ProductionAt"] = int(now)
+        if not force:
+            return 0
+    ticks = int((now - since) // PRODUCTION_SECONDS)
+    if ticks <= 0 and force:
+        ticks = 1                       # the warehouse panel's own "collect now"
+    if ticks <= 0:
+        return 0
+    turf["ProductionAt"] = int(since + ticks * PRODUCTION_SECONDS)
+    ticks = min(ticks, PRODUCTION_MAX_TICKS)     # after a long absence, one sitting's worth
+    credited = 0
+    for racket in turf.get("Rackets") or []:
+        credited += _produce_racket(player, racket, ticks)
+    return credited
+
+
+# A save left for a day should not pay out a day of goods in one reply.
+PRODUCTION_MAX_TICKS = 40
+
+
+def _produce_racket(player, racket, ticks):
+    uid = _racket_output(racket)
+    if not uid or uid not in COMMODITIES_BY_UID:
+        return 0
+    return max(0, give_commodity(player, uid, _racket_tick_amount(player, racket) * ticks))
+
+
+def raid_commodity_loot(player, rival):
+    """Goods taken off one rival's rackets by a successful raid.
+
+    A raid steals what the site makes: every racket still standing on the rival's turf
+    gives up one production tick of its output (see _produce_racket), which is what the
+    results screen lists under mCommodityRewards. The warehouse cap still applies, and
+    whatever does not fit is sold on the spot (mOverCapacityAmount /
+    mDirtyMoneyGainedFromSale) - the same arithmetic the client shows.
+    """
+    turf = (rival or {}).get("TurfBag") or {}
+    rewards = []
+    for racket in turf.get("Rackets") or []:
+        uid = _racket_output(racket)
+        if not uid or uid in (DIRTY_MONEY_UID, CLEAN_MONEY_UID):
+            continue
+        potential = max(_racket_tick_amount(player, racket),
+                        int(round(warehouse_capacity(player, uid) * RAID_LOOT_SHARE)))
+        if potential <= 0:
+            continue
+        moved = give_commodity(player, uid, potential)
+        over = max(0, potential - moved)
+        sale = int(round(over * commodity_quote(uid)["SellPrice"]))
+        if sale:
+            currency = player.setdefault("CurrencyBag", {})
+            currency["DirtyMoney"] = str(int(currency.get("DirtyMoney", "0")) + sale)
+        rewards.append({"mCommodityUID": uid, "mAmount": int(moved),
+                        "mPotentialAmount": int(potential), "mOverCapacityAmount": int(over),
+                        "mSoldOverCapacity": bool(over),
+                        "mDirtyMoneyGainedFromSale": sale})
+    return rewards
+
+
+def _racket_output(racket):
+    rtype = RACKET_TYPES.get(str(racket.get("RacketTypeUID"))) or {}
+    return (rtype.get("mRacketOutput") or {}).get("$handle")
+
+
+def _racket_tick_amount(player, racket):
+    """How much of its good one racket adds in one production tick.
+
+    A share of what the warehouse holds of that good, so the goods the game measures in
+    hundreds (fashion, car parts) and in singles (hot cars) both arrive at a rate a sitting
+    can see, and the amounts stay the units mExportAmounts and the black market quotes are
+    written in.
+
+    The money printers (RACKET_CURRENCY, RACKET_MINIBUS, the gambling den and friends) are
+    the one thing left out: their output is a virtual commodity, and the warehouse is not a
+    bank. Money comes from the jobs, the raids, the exports and the market, as it does in
+    the game; a racket that only prints it produces nothing here rather than an idle
+    income the rest of the economy is not balanced against.
+    """
+    uid = _racket_output(racket)
+    if not uid or uid not in COMMODITIES_BY_UID:
+        return 0
+    if uid in (DIRTY_MONEY_UID, CLEAN_MONEY_UID):
+        return 0
+    need = max(1, int(_metadata_at(export_amounts(uid), xp_level(player))))
+    return max(1, int(round(max(need * 2, warehouse_capacity(player, uid)) * COMMODITY_TICK_SHARE)))
+
+
+def market_buy(player, uid, count):
+    """Buy goods from the black market at the quote. Returns (paid, bought, reason)."""
+    count = max(0, int(count))
+    if count <= 0 or str(uid) not in COMMODITIES_BY_UID:
+        return 0, 0, "Inputs to the Server are Invalid."
+    quote = commodity_quote(uid)
+    price = int(round(quote["BuyPrice"] * count))
+    if int(player["CurrencyBag"].get("DirtyMoney", "0")) < price:
+        return 0, 0, "You can't afford this item."
+    bought = give_commodity(player, uid, count)
+    if not bought:
+        return 0, 0, "The warehouse is full."
+    # The warehouse may be smaller than the order; only what fits is paid for.
+    paid = int(round(quote["BuyPrice"] * bought))
+    player["CurrencyBag"]["DirtyMoney"] = str(int(player["CurrencyBag"]["DirtyMoney"]) - paid)
+    return paid, bought, ""
+
+
+def market_sell(player, uid, count):
+    """Sell goods from the warehouse at the quote. Returns (earned, sold, reason).
+
+    Goods an open export mission has reserved are not for sale: the shipment is already
+    promised to the export screen, and selling it would leave a slot that pays for goods the
+    warehouse no longer has.
+    """
+    count = max(0, int(count))
+    free = commodity_amount(player, uid) - reserved_commodities(player).get(str(uid), 0)
+    if count <= 0 or free <= 0:
+        return 0, 0, "You have none of that to sell."
+    sold = min(count, free)
+    quote = commodity_quote(uid)
+    earned = int(round(quote["SellPrice"] * sold))
+    give_commodity(player, uid, -sold)
+    player["CurrencyBag"]["DirtyMoney"] = str(int(player["CurrencyBag"].get("DirtyMoney", "0")) + earned)
+    return earned, sold, ""
+
+
 # ---- export missions -----------------------------------------------------------
 # The warehouse's export business: the client runs the mission itself (its own
 # ExportMissionSlots, the three export operation types ExportDefend/ExportEscort/
@@ -1365,14 +1701,170 @@ def export_bag(player):
     return bag
 
 
+# ---- export reward slots ---------------------------------------------------------
+# An export mission is one of the client's own operations, and the goods it pays for
+# travel in ExportRewardsBag. The bag is not a dictionary the server invents: the client's
+# own parser for it (devdata/endpoints.txt, the block that reads
+# "OperationManager PopulateFromExportRewardsBag") reads exactly four members per slot:
+#
+#     ExportMissionSlots[]  { mCommodity1UID, mCommodity1Amount, mFaceReward, mMoneyReward }
+#
+# and the server used to send none of them - BAG_EXPORT_REWARDS was not even in mDataBags,
+# and the bag it did build used the server's own names. The client kept asking for the slots
+# and got an empty bag, so an export never registered as finished and the ExportMissionSlots
+# never paid anything.
+#
+# Each slot is one export the profile has waiting: the goods the run brought out of the
+# warehouse, and the face and money the game's own export table gives for it
+# (UFG::ExportMissionMetadata: money = the black market's sell price of the goods times
+# mBlackMarketSellMarkupForMoneyReward, face = that money times
+# mFaceRewardPercentageOfMoneyReward). The amounts are the commodity's mExportAmounts for
+# the enforcer's level, so a slot is worth more as the profile grows - exactly what the
+# game's own table says it should be.
+EXPORT_REWARD_SLOTS = 3
+EXPORT_METADATA = DB["UFG::ExportMissionMetadata"][0]
+# How many exports the client keeps waiting at once (UFG::ExportMissionInvoker
+# mNumberOfNewMissions tops up to three): the same cap the slot list has.
+EXPORT_MISSIONS_AT_ONCE = 3
+
+
+def _metadata_at(table, level):
+    table = table or []
+    if not table:
+        return 0.0
+    return float(table[min(max(int(level) - 1, 0), len(table) - 1)])
+
+
+def export_amounts(uid):
+    """mExportAmounts[level]: how much of one commodity a single export takes."""
+    commodity = COMMODITIES_BY_UID.get(str(uid)) or {}
+    return commodity.get("mExportAmounts") or []
+
+
+def export_slot_reward(uid, level):
+    """The money and face one exported shipment of these goods pays, from the game's table."""
+    amounts = export_amounts(uid)
+    amount = int(_metadata_at(amounts, level)) if amounts else 0
+    price = float((COMMODITIES_BY_UID.get(str(uid)) or {}).get("mCeilingPrice") or 0)
+    money = int(round(amount * price * _metadata_at(
+        EXPORT_METADATA.get("mBlackMarketSellMarkupForMoneyReward"), level)))
+    face = int(round(money * _metadata_at(
+        EXPORT_METADATA.get("mFaceRewardPercentageOfMoneyReward"), level) / 100.0))
+    return amount, money, face
+
+
+def export_mission_slots(player):
+    """The export missions this profile has waiting to be handed in, as the client reads them.
+
+    One slot per started mission that has not been handed in (see start_export_mission),
+    richest first, capped at EXPORT_REWARD_SLOTS. If no mission has been started yet but the
+    warehouse holds a full load, that load is offered too, so the export screen is never
+    empty while there is something to ship. The goods stay in the warehouse until the
+    mission is handed in: a slot that has been paid has to stop being offered, or the client
+    could hand the same shipment in twice.
+    """
+    level = xp_level(player)
+    slots = [{"mCommodity1UID": mission["commodity"],
+              "mCommodity1Amount": int(mission["amount"]),
+              "mFaceReward": int(mission["face"]),
+              "mMoneyReward": int(mission["money"])}
+             for mission in open_export_missions(player)]
+    if not slots:
+        for record in list(_commodity_bag(player)):
+            uid = str(record.get("CommodityUID"))
+            amount = int(record.get("Amount") or 0)
+            need, money, face = export_slot_reward(uid, level)
+            if need <= 0 or amount < need:
+                continue
+            slots.append({"mCommodity1UID": uid, "mCommodity1Amount": need,
+                          "mFaceReward": face, "mMoneyReward": money})
+        slots.sort(key=lambda slot: -slot["mMoneyReward"])
+    return slots[:EXPORT_REWARD_SLOTS]
+
+
+def export_rewards_bag(player):
+    """ExportRewardsBag, in the shape the client's parser reads (see above)."""
+    return {"ExportMissionSlots": export_mission_slots(player)}
+
+
 def start_export_mission(player, mission_uid="", now=None):
-    """Note that the client has begun an export. Returns the bag for the log line."""
+    """Note that the client has begun an export. Returns the bag for the log line.
+
+    Starting a mission is also what puts a shipment on the export screen: the games's
+    ExportMissionInvoker tops the list up to three missions, so a start reserves one
+    mission's worth of the goods the profile is carrying (the smallest load first, so the
+    biggest shipments keep their slots). The goods are not taken out here - that happens
+    when the mission is handed in - but the reserved shipment keeps its slot even after a
+    part of it is sold.
+    """
     now = time.time() if now is None else now
     bag = export_bag(player)
     bag["Attempted"] += 1
     bag["Started"] = [int(t) for t in bag["Started"] if now - int(t) < 3600] + [int(now)]
     bag["Last"] = str(mission_uid or "0")
+    mission = {"uid": str(mission_uid or "0"), "commodity": "", "amount": 0,
+               "money": 0, "face": 0, "started": int(now)}
+    open_missions = [m for m in export_missions(player) if not m.get("paid")]
+    if len(open_missions) < EXPORT_MISSIONS_AT_ONCE:
+        pick = _free_shipment(player, open_missions)
+        if pick:
+            mission.update(pick)
+    bag.setdefault("Missions", []).append(mission)
     return bag
+
+
+def export_missions(player):
+    """The missions this profile has started (paid ones included, for the log)."""
+    return [m for m in (export_bag(player).get("Missions") or []) if isinstance(m, dict)]
+
+
+def _free_shipment(player, open_missions):
+    """The goods to put behind a new export mission: the least valuable load not spoken for."""
+    level = xp_level(player)
+    taken = {}
+    for mission in open_missions:
+        if mission.get("commodity"):
+            taken[mission["commodity"]] = taken.get(mission["commodity"], 0) + int(mission["amount"])
+    best = None
+    for record in _commodity_bag(player):
+        uid = str(record.get("CommodityUID"))
+        amount = int(record.get("Amount") or 0) - taken.get(uid, 0)
+        need, money, face = export_slot_reward(uid, level)
+        if need <= 0 or amount < need:
+            continue
+        if best is None or money < best["money"]:
+            best = {"commodity": uid, "amount": need, "money": money, "face": face}
+    return best
+
+
+def open_export_missions(player):
+    """Started missions still waiting, richest first, that the warehouse can still fill.
+
+    A mission is only offered while the goods it reserved are still in the warehouse: if
+    they were sold on the black market the mission cannot be run, so it is dropped rather
+    than shown as a slot that pays for goods the profile no longer has.
+    """
+    missions = [m for m in export_missions(player) if not m.get("paid") and m.get("commodity")]
+    missions.sort(key=lambda m: -int(m.get("money") or 0))
+    stock = {str(r.get("CommodityUID")): int(r.get("Amount") or 0) for r in _commodity_bag(player)}
+    open_missions = []
+    for mission in missions:
+        uid = str(mission["commodity"])
+        amount = int(mission.get("amount") or 0)
+        if amount <= 0 or stock.get(uid, 0) < amount:
+            continue                      # the shipment was sold or already shipped
+        stock[uid] -= amount
+        open_missions.append(mission)
+    return open_missions
+
+
+def reserved_commodities(player):
+    """How much of each commodity the open export missions have spoken for."""
+    reserved = {}
+    for mission in open_export_missions(player):
+        uid = str(mission["commodity"])
+        reserved[uid] = reserved.get(uid, 0) + int(mission["amount"])
+    return reserved
 
 
 def pay_export_mission(player, mission_uid="", success=True, now=None):
@@ -1382,6 +1874,12 @@ def pay_export_mission(player, mission_uid="", success=True, now=None):
     the money and the face are the reward for the run, not for turning up. The hourly
     cap only bites on a locked profile: an unlocked one is the menu's "everything is
     open" profile, and its exports should not run dry.
+
+    When the profile is carrying export goods (see export_mission_slots), the finished run
+    ships one of them out and is paid that shipment's own money and face, and the goods
+    leave the warehouse - a slot the client was shown has to disappear when it is handed
+    in, or it could be handed in again. A profile with nothing in the warehouse is paid the
+    flat EXPORT_MONEY/EXPORT_FACE_PERCENT rate, which is what it always got.
     """
     now = time.time() if now is None else now
     bag = export_bag(player)
@@ -1399,8 +1897,30 @@ def pay_export_mission(player, mission_uid="", success=True, now=None):
     if len(recent) >= EXPORT_MAX_PER_HOUR and not unlocked(player):
         paid["capped"] = True
         return paid
-    money = EXPORT_MONEY
-    face = int(round(money * EXPORT_FACE_PERCENT / 100.0))
+    missions = open_export_missions(player)
+    shipment = export_mission_slots(player)
+    if missions:
+        # The mission the client is running: the richest one still open (that is the order
+        # the slots were offered in), and the goods it reserved leave the warehouse.
+        mission = missions[0]
+        give_commodity(player, mission["commodity"], -int(mission["amount"]))
+        money, face = int(mission["money"]), int(mission["face"])
+        mission["paid"] = True
+        paid["commodity"] = mission["commodity"]
+        paid["amount"] = int(mission["amount"])
+    elif shipment:
+        # A slot offered from the warehouse without a started mission: the load is shipped
+        # straight out.
+        slot = shipment[0]
+        give_commodity(player, slot["mCommodity1UID"], -int(slot["mCommodity1Amount"]))
+        money, face = int(slot["mMoneyReward"]), int(slot["mFaceReward"])
+        paid["commodity"] = slot["mCommodity1UID"]
+        paid["amount"] = int(slot["mCommodity1Amount"])
+    else:
+        money = EXPORT_MONEY
+        face = int(round(money * EXPORT_FACE_PERCENT / 100.0))
+        paid["commodity"] = ""
+        paid["amount"] = 0
     currency = player["CurrencyBag"]
     currency["DirtyMoney"] = str(int(currency.get("DirtyMoney", "0")) + money)
     pdb = player["PlayerDataBag"]
@@ -1714,6 +2234,12 @@ class State:
             if mask & bit and key in player:
                 out[key] = copy.deepcopy(player[key])
                 have |= bit
+        if mask & BAG_EXPORT_REWARDS:
+            # The export reward slots are derived from the profile, never stored (see
+            # export_rewards_bag): the client re-reads them with every bag reply, and
+            # clearing a slot has to be visible on the next one.
+            out["ExportRewardsBag"] = export_rewards_bag(player)
+            have |= BAG_EXPORT_REWARDS
         out["mRequestedBags"] = have
         return out
 

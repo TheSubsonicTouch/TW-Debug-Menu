@@ -57,7 +57,7 @@ on the next launch).
 | `state.py` | Player/world model, the job board and challenge progress, and the JSON encodings the client expects. |
 | `schema.py` | Reads the game's own `Reflection.rdb` (next to `TriadWars.exe`) and shapes replies to the type the client declares. Optional; without the file every helper is a no-op. |
 | `state.json` | Your saved profile (created on first run). Delete it to start over. |
-| `data/gamedb_min.json` | Object UIDs and tuning tables extracted from the game's own data. |
+| `data/gamedb_min.json` | Object UIDs and tuning tables extracted from the game's own data, including the commodity table (prices, warehouse caps, export amounts) and `UFG::ExportMissionMetadata`, which the black market and the export slots are priced from. |
 | `data/store_items.json` | What every store sells: 792 wardrobe pieces, all 28 outfits (12 of them non-player models), 247 vehicles, the health item, and the favour packs with their 1x/3x/5x bundles. Each outfit keeps its piece UIDs so the server can put it on (see `tools/store_items.py`). |
 | `data/outfits.json` | The display name of each of the game's 29 `UFG::StoreOutfit` records, so the outfit changer prints "Agent 47" instead of a UID. It used to read these from `devdata/gamedb.json` and failed without it (see `tools/outfits.py`). |
 | `data/looks.json` | The outfit lookbook: 32 named looks, each a list of `UFG::StoreClothing` UIDs put together by hand - gang, zombie, swat, tactical, suit, triad and no-clothes sets (see `tools/looks.py`). |
@@ -70,7 +70,7 @@ on the next launch).
 | `useroptions.py` | Reads/edits the obfuscated `UserOptions.dat`. |
 | `cert.pem`, `key.pem` | Self-signed certificate for `localhost` (the client does not verify it). |
 | `logs/` | One request log per server run. Lines marked `UNHANDLED` are endpoints with no handler yet. |
-| `tools/` | The scripts used to unpack the game data and decode its schema, crash-analysis helpers, `smoke_test.py`, `test_jobs.py`, `test_shops.py`, `test_looks.py`, `test_unlock.py`, `test_exports.py`, `playermodel.py`, `looks.py` (the lookbook), `schema_dump.py`, `patch_exe.py` (see above), `make_bundle.py`, `test_endpoints.py`, `test_outfits.py`, `unlock.py` and the data builders (`errands.py`, `challenges.py`, `favour_rewards.py`, `store_items.py`, `outfits.py`). |
+| `tools/` | The scripts used to unpack the game data and decode its schema, crash-analysis helpers, `smoke_test.py`, `test_jobs.py`, `test_shops.py`, `test_looks.py`, `test_unlock.py`, `test_exports.py`, `test_economy.py` (warehouse, black market, export slots), `playermodel.py`, `looks.py` (the lookbook), `schema_dump.py`, `patch_exe.py` (see above), `make_bundle.py`, `test_endpoints.py`, `test_outfits.py`, `unlock.py` and the data builders (`errands.py`, `challenges.py`, `favour_rewards.py`, `store_items.py`, `outfits.py`). |
 | `devdata/` | Reference data for extending the server: the full object-database export and the client's endpoint and key lists. Not needed to play. |
 
 ## How it works
@@ -112,7 +112,7 @@ The bags:
 | 0x0100 | InventoryBag | yes (array of owned store items) |
 | 0x0200 | ShieldBag | no |
 | 0x0400 | TrialsBag | no |
-| 0x0800 | ExportRewardsBag | no (the export missions are the client's own; see below) |
+| 0x0800 | ExportRewardsBag | yes (the export missions waiting to be handed in) |
 | 0x1000 | EnforcerUpgradesBag | yes (array of `{Item1: upgrade uid, Item2: slot}`) |
 
 The reply only sets the bits for bags it actually contains, which the client
@@ -447,19 +447,62 @@ There is no story object, no chapter or act, no dialogue-driven chain, and no ca
 starts or advances one. The 163 `Mission` and 333 `Quest` strings in the executable are
 UI and schema names from the engine, not authored content.
 
-The export chain is the nearest thing, and it is the client's: the export missions are
-`UFG::ExportMissionSlots` handed to `UFG::OperationManager`, whose three export types
-(`ExportDefend`, `ExportEscort`, `ExportGunner`) the client runs itself. The server's
-half is the two calls it makes - `export/startmission/%u64` when one begins and
-`export/endmission/%u64/%u` when it ends - and the payout, which comes from the game's
-own `UFG::ExportMissionMetadata`: 1.5x the black-market value in money and 3% of that in
-face at level 1, rising to 2.2x and 6.5% by level 10. This server pays the flat 2,500
-dirty money it always did plus the face that goes with it, counts the attempt, the
-completion and the face in `ExportBag`, caps a locked profile at six paid exports an
-hour (the menu's unlock lifts the cap, like the street encounters), pays nothing for a
-failed run, and reports the face it has paid back as `mExportFaceEarned` in
-`profile/playerdata` instead of a hard-coded 0. `tools/test_exports.py` checks all of
-it.
+The export chain is the client's: the export missions are handed to
+`UFG::OperationManager`, whose three export types (`ExportDefend`, `ExportEscort`,
+`ExportGunner`) the client runs itself, and reported with `export/startmission/%u64` and
+`export/endmission/%u64/%u`. What the server owns is the shipment list those missions are
+drawn from, `ExportRewardsBag.ExportMissionSlots` - the bag the client's own parser reads
+(`OperationManager PopulateFromExportRewardsBag`) with one record per mission:
+
+    { mCommodity1UID, mCommodity1Amount, mFaceReward, mMoneyReward }
+
+It used to send that bag nowhere at all, and the bag it did build used the server's own
+member names, so the client read an empty list and an export could never be handed in.
+
+Now a started mission reserves one export load of a good in the warehouse (the smallest
+load first, so the big shipments keep their slots; three missions at a time, which is what
+`UFG::ExportMissionInvoker.mNumberOfNewMissions` tops the list up to), and handing it in
+pays that load. The figures are the game's own: `mCommodity1Amount` is the commodity's
+`mExportAmounts` for the enforcer's level, `mMoneyReward` is that amount times
+`mCeilingPrice` times `UFG::ExportMissionMetadata.mBlackMarketSellMarkupForMoneyReward`
+(1.5x below rank 7, 2.2x above), and `mFaceReward` is the money times
+`mFaceRewardPercentageOfMoneyReward` (3% to 6.5%). The goods leave the warehouse when the
+mission is paid, and the mission stops being offered, so nothing can be shipped twice. A
+profile with nothing in the warehouse is still paid the flat 2,500 + 3% it always got.
+`ExportBag` keeps the attempt, completion and face totals (read back as
+`mExportFaceEarned`), and a locked profile is capped at six paid exports an hour (the
+unlock lifts the cap). `tools/test_exports.py` and `tools/test_economy.py` check it.
+
+### The warehouse, the rackets and the black market
+
+The goods those missions ship come from the rackets. A turf's rackets turn one commodity
+into another (`UFG::RacketType`: `mRacketInput`/`mRacketInput2` -> `mRacketOutput`), and
+what they make sits in `TurfBag.Commodities` - `[{CommodityUID, Amount}]`, the member the
+client's turf parser declares. The cap per good is
+`UFG::MetagameInfoWrapper.mWarehouseStorageInfo.mMaxStorage` at the warehouse's level (30
+seafood at level 1, 5,000 at level 10, and so on).
+
+The game's own cycle is hours long (`mProdTimeSeconds` runs from 600 to 36,000 seconds),
+which is not a loop anybody can play offline, so the clock is compressed: every 45 seconds
+each racket adds 5% of that good's warehouse capacity. The money printers
+(`COMMODITY_DIRTY_MONEY` and `COMMODITY_CLEAN_MONEY` outputs - the currency racket, the
+minibus, the gambling den) produce nothing here: the warehouse is not a bank, and money
+comes from the jobs, the raids, the exports and the market. A raid loots one tenth of a
+warehouse load per racket still standing on the rival's turf, which is what
+`mCommodityRewards` lists on the results screen (and whatever does not fit is sold on the
+spot, as `mOverCapacitySold`/`mDirtyMoneyGainedFromSale`). `turf/movetowarehouse` is the
+results panel's own "collect" and moves a tick's worth at once.
+
+`blackmarket/quotes` is the game's price table (`mFloorPrice`/`mCeilingPrice`; every
+commodity in this build has `mMarkUp` 0, so buy and sell are the same mid price) and
+`blackmarket/buy/<uid>/<count>` and `blackmarket/sell/<uid>/<count>` move the money and the
+goods: buying pays dirty money and puts the load in the warehouse (never more than
+`mMaxStorage` holds - only what fits is charged for), selling takes it out and pays for it.
+Both reply with the four amounts the client's callback reads: `AmountPaid`,
+`AmountBought`, `AmountEarned`, `AmountSold`. Goods an open export mission has reserved are
+not for sale, so a slot can never pay for goods that were sold from under it. Neither
+trade ever did anything before - the handler answered every amount with 0 and moved
+nothing, which is why buying and selling never registered.
 
 What the server cannot do is put an export on the map. Which exports exist, where they
 start and what they carry is client data, and the client's own gate on offering one is
@@ -475,6 +518,18 @@ profile they are on the board from the start, last in the queue). They are never
 as a prerequisite - `state.ERRAND_UNSUPPORTED` is what keeps them from hiding the 49 jobs
 behind them - so the ladder does not wait for a counter the server cannot see.
 `tools/test_jobs.py` checks both halves.
+
+A card that can never be ticked is a frozen board, so the board keeps those off it. Two
+sets are only offered on an unlocked profile, where the catalogue is the whole point:
+`state.ERRAND_ONLINE` (a friend list, a friend's leaderboard, a ranked triad - there is
+nobody offline to do those with) and `state.ERRAND_ECONOMY` (buying and selling goods,
+exporting, laundering - counters that only move if the player presses the button, and the
+export jobs only once exports are running). And a slot whose job is no longer in the data,
+or whose stored index does not match its place on the board, is dropped and refilled on
+the next read (`state._drop_dead_slots`) instead of drawing a card with nothing behind it,
+which is what a board written by an older build or edited by hand could leave. Together
+with the collected slot that refills (`ERRAND_REFILL_COLLECTED`) and the fallback through
+the switched-off bonus jobs, there is always something on the board that can be finished.
 
 ### Unlocking everything (`UnlockBag.All`)
 
@@ -519,7 +574,15 @@ function:
 * **Raid loot** - a raid pays a bonus for every racket still standing on the target's
   turf: `state.RAID_SAFE_DIRTY` (250 dirty money) each, reported as
   `mDirtyMoneyGainedFromSafes`, on top of the flat 5000. A built-out rival is worth
-  raiding, a bare one is not.
+  raiding, a bare one is not. It also takes goods: one tenth of a warehouse load per
+  racket still standing (`state.raid_commodity_loot`, reported as `mCommodityRewards`), so
+  a raid leaves something to sell or export.
+* **A warehouse with something in it** - the fill stocks one export load of every good the
+  turf's rackets make, and starts three export missions from them
+  (`state._fill_warehouse`, `start_export_mission`), so the export screen and the black
+  market have work on them the first time they are opened rather than after a production
+  cycle. The market's prices and caps are the game's own tables, so nothing here is a
+  handout that breaks the rest of the economy.
 * **Content** - the profile is filled from this server's own catalogues, once, the first
   time it sees the flag (`state.ensure_playable`): all 145 enforcer upgrades and 137 favour
   cards, every weapon model and everything the shops sell, the wardrobe list, 1,000,000
@@ -571,6 +634,7 @@ gets, what the flag adds, and that `unlock.py` writes the same flag the press do
     python tools/test_unlock.py    # UnlockBag.All: the fill, jobs, favours, the event,
                                    # the rivals, the contacts
     python tools/test_exports.py   # export missions: money, face, totals, the hourly cap
+    python tools/test_economy.py   # warehouse, production, raid loot, black market, export slots
     python tools/test_endpoints.py # all 112 request paths, and one session end to end
     python tools/test_outfits.py   # the outfit changer's names, without devdata/
 
@@ -804,8 +868,7 @@ Answered with an empty but valid result:
 
 * the gold store's ten `BeginExternalPurchase` items and the two spare tutorial
   pack stores (Extortion and Gambling; the racket-boss tutorial uses the
-  Counterfeiting one), coupons and their purchases; black market trades; favour
-  sales and informants
+  Counterfeiting one), coupons and their purchases; favour sales and informants
 * operations; notices and private messages
 * player-run triads (clans) and friends, which need other players
 
