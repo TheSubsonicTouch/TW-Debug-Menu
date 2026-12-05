@@ -4,7 +4,8 @@
 #
 #   ./camera/tools/build_package.sh [outdir]
 #
-# outdir defaults to ./dist/TriadWars-DragAndDrop. What goes in:
+# outdir defaults to ./release/TriadWars-DragAndDrop, next to the two zips it writes. What
+# goes in:
 #
 #   dinput8.dll                      built from the two source repositories by build_dll.sh
 #                                    (this repository's camera work + the Unlock all fix)
@@ -27,7 +28,7 @@ set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)          # .../camera
 repo=$(cd "$here/.." && pwd)                    # repository root
-OUT=${1:-$repo/dist/TriadWars-DragAndDrop}
+OUT=${1:-$repo/release/TriadWars-DragAndDrop}
 ZIP="$repo/TriadWars-Menu (1).zip"
 PYTHON=${PYTHON:-python3}
 

@@ -14,19 +14,19 @@ Triad Wars debug menu and mod suite.
 
 ## The drag-and-drop folder
 
-`dist/TriadWars-DragAndDrop` is one folder whose **contents** go next to `TriadWars.exe`:
+`release/TriadWars-DragAndDrop` is one folder whose **contents** go next to `TriadWars.exe`:
 the debug menu DLL, the local server, **a whole CPython 3.13 for Windows inside `python\`**,
 the launchers, `SETUP.txt`. Nothing has to be installed - not even Python. It is built, not
-checked in (23 MB, ~30 s):
+checked in (23 MB, ~2 min including the DLL):
 
 ```sh
-camera/tools/build_package.sh                       # -> dist/TriadWars-DragAndDrop + two zips
+camera/tools/build_package.sh                       # -> release/... + two zips
 TW_FREECAMERA=/path/to/TW_FreeCamera TESTING_SKYBOX=/path/to/TestingSkybox \
     camera/tools/build_package.sh                   # reuse existing checkouts
 ZIG=/path/to/zig camera/tools/build_package.sh      # if zig is not on PATH
 ```
 
-Two zips are written beside it:
+Two zips are written beside it, in `release/`:
 
 | Zip | For |
 | --- | --- |

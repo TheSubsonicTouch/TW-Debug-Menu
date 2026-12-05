@@ -17,7 +17,7 @@ launcher just calls `Play-TriadWars.bat`). `model_manager.py` is copied for anyo
 have a full Python and wants the GUI.
 
 ```sh
-camera/tools/build_package.sh      # -> dist/TriadWars-DragAndDrop (+ two zips)
+camera/tools/build_package.sh      # -> release/... (+ two zips)
 ```
 
 See the repository [README](../README.md#the-drag-and-drop-folder) and the `SETUP.txt` the

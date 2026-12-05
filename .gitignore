@@ -7,8 +7,10 @@ camera/dist/
 *.lib
 *.exe.tmp
 
-# the drag-and-drop folder build_package.sh assembles, and its zip
+# the drag-and-drop folder build_package.sh assembles, and its zips
 dist/
+release/TriadWars-DragAndDrop/
+release/*.zip
 
 # test binaries, if anyone builds them in place
 camera/test_freecam

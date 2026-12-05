@@ -92,7 +92,7 @@ again. The eye is never invented.
 ## Building the drop-in folder
 
 ```sh
-./camera/tools/build_package.sh            # -> dist/TriadWars-DragAndDrop (+ .zip)
+./camera/tools/build_package.sh            # -> release/... (+ .zip)
 ```
 
 One folder whose contents go next to `TriadWars.exe`: the DLL from `build_dll.sh`, the
