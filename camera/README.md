@@ -23,6 +23,7 @@ camera/src/freecam_bus.*        new: the menu -> camera hand-over (no locks, one
 camera/patch/        the menu half: the row, its switch, and the patch to the menu's source
 camera/patch/upstream/          the camera module's patch, as a diff against the published sources
 camera/tools/run_tests.py       builds and runs the test binaries
+camera/tools/build_package.sh   builds the drag-and-drop folder (+ zip), see below
 ```
 
 `camera/src/test_freecam.c` is the camera module's own test suite, extended with the
@@ -87,6 +88,19 @@ attachment is the player's request, not the camera's, so it is carried across.
 **Fails safe.** If the player's camera cannot be read, the camera stays where it is and the
 log says why; if the eye stops being near the player, the module looks for the camera
 again. The eye is never invented.
+
+## Building the drop-in folder
+
+```sh
+./camera/tools/build_package.sh            # -> dist/TriadWars-DragAndDrop (+ .zip)
+```
+
+One folder whose contents go next to `TriadWars.exe`: the DLL from `build_dll.sh`, the
+server as source, the launchers, `SETUP.txt` and the guide. It clones the two source
+repositories only if `TW_FREECAMERA` / `TESTING_SKYBOX` are not set, leaves out
+`devdata/`, `state.json` and `logs/`, and checks the result before it says ok - the DLL's
+strings, the files the launchers name, and the server started on a spare port answering
+one request on a fresh profile. It needs zig, like `build_dll.sh` does.
 
 ## Building the DLL
 

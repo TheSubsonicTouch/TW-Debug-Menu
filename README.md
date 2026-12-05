@@ -10,6 +10,34 @@ Triad Wars debug menu and mod suite.
 | `camera/` | the **Attach to the player** camera mode, its menu row, its tests, and a script that builds `dinput8.dll` from the two source repositories |
 | `localserver/` | the local server the package runs, as source: `state.py`, `handlers.py`, `data/*.json`, `tools/` |
 | [`UNLOCK.md`](UNLOCK.md) | **Unlock all content**: what the menu press writes, what the server fills from it, and what the player ends up with |
+| [`package/`](package/README.md) | the one launcher this repository changes (`Play-TriadWars.bat`, with the Python check); the build script that assembles the drag-and-drop folder is `camera/tools/build_package.sh` |
+
+## The drag-and-drop folder
+
+`dist/TriadWars-DragAndDrop` is one folder whose **contents** go next to `TriadWars.exe`:
+the debug menu DLL, the local server as source, the launchers, `SETUP.txt`. It is built, not
+checked in (2.6 MB, ~1 min):
+
+```sh
+camera/tools/build_package.sh                       # -> dist/TriadWars-DragAndDrop
+TW_FREECAMERA=/path/to/TW_FreeCamera TESTING_SKYBOX=/path/to/TestingSkybox \
+    camera/tools/build_package.sh                   # reuse existing checkouts
+ZIG=/path/to/zig camera/tools/build_package.sh      # if zig is not on PATH
+```
+
+It runs `camera/tools/build_dll.sh` (cloning the two source repositories if they are not
+passed in), copies `localserver/` without `devdata/`, `state.json` or `logs/`, and then
+checks the result: the DLL's strings, the files the launchers name, nothing left behind,
+and the server started on a spare port the way the launcher starts it, answering one
+request on a fresh profile. A zip of the same folder is produced next to it.
+
+What it is not: the older `TriadWars-Menu (1).zip` with build 48 of the menu inside. The DLL
+here is built from the current sources, so it carries this repository's work; everything
+else - the server, the launchers, the guide - is the same, with the Python check in
+`Play-TriadWars.bat` and `data/outfits.json`, which is what lets `Change-Look.bat` work
+without the analysis dump. Unlocking is the menu's `Unlock all content`, or
+`python LocalServer\tools\unlock.py on` if you would rather not use the menu; `off` puts
+the story ladder back ([detail](UNLOCK.md#turning-it-on-and-off-without-the-menu)).
 
 ## Source work in this repository
 

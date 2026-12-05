@@ -32,6 +32,7 @@ be adjusted by hand in the wardrobe afterwards.
 import argparse
 import json
 import os
+import re
 import socket
 import sys
 
@@ -62,7 +63,16 @@ NPC_OUTFITS = {
 
 
 def catalogue():
-    return state.STORE_ITEMS[OUTFIT_STORE]
+    """The outfit store's catalogue: the 28 outfits and the pieces of each.
+
+    Keyed by UID rather than looked up, so a package that ships a stale or partial
+    `data/store_items.json` gets a readable message instead of a KeyError trace.
+    """
+    try:
+        return state.STORE_ITEMS[OUTFIT_STORE]
+    except KeyError:
+        sys.exit("data/store_items.json has no outfit store (%s); rebuild it with "
+                 "tools/store_items.py" % OUTFIT_STORE)
 
 
 def looks():
@@ -73,13 +83,32 @@ _NAMES = None
 
 
 def names():
-    """{outfit uid: display name}, from the game data behind the catalogue."""
+    """{outfit uid: display name}, from `data/outfits.json` (tools/outfits.py).
+
+    The names used to be read from devdata/gamedb.json, the analysis dump, which the
+    package does not ship - so the lookbook failed on a fresh install. data/outfits.json
+    holds the 29 names; the dump is still read as a fallback when it is there, since a
+    checkout with devdata may know an outfit the shipped file does not.
+    """
     global _NAMES
     if _NAMES is None:
+        path = os.path.normpath(os.path.join(HERE, "..", "data", "outfits.json"))
+        found = {}
+        try:
+            with open(path, encoding="utf-8") as f:
+                found = json.load(f).get("outfits") or {}
+        except (OSError, ValueError):
+            pass
         db_path = os.path.normpath(os.path.join(HERE, "..", "devdata", "gamedb.json"))
-        with open(db_path, encoding="utf-8") as f:
-            db = json.load(f)
-        _NAMES = {o["$uid"]: o.get("mDisplayName") or "(unnamed)" for o in db["UFG::StoreOutfit"]}
+        if os.path.isfile(db_path):
+            try:
+                with open(db_path, encoding="utf-8") as f:
+                    db = json.load(f)
+                for o in db.get("UFG::StoreOutfit") or []:
+                    found.setdefault(o["$uid"], o.get("mDisplayName") or "")
+            except (OSError, ValueError, KeyError):
+                pass
+        _NAMES = {uid: name or "(unnamed)" for uid, name in found.items()}
     return _NAMES
 
 
@@ -93,6 +122,17 @@ def server_running(port=443):
         return False
     finally:
         s.close()
+
+
+def server_address():
+    """(port, "127.0.0.1") as start.ps1 starts it, or (None, None) if it cannot be read."""
+    path = os.path.normpath(os.path.join(HERE, "..", "start.ps1"))
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            match = re.search(r"--port\s+(\d+)", f.read())
+    except OSError:
+        return None, None
+    return (int(match.group(1)), "127.0.0.1") if match else (None, None)
 
 
 def load(path):
@@ -254,9 +294,14 @@ def main():
         print("preset : %s" % custom.get("ScalingPresetCortexUID", "0"))
         return 0
 
-    if not args.force and server_running():
-        sys.exit("the local server is running on port 443; close the game and the server "
-                 "window first (or pass --force to edit anyway)")
+    if not args.force:
+        # The launcher's start.ps1, which is in the same folder as this script, decides
+        # which port the server listens on; ask it rather than assuming 443, or a package
+        # started on another port would be edited underneath.
+        if server_running(*server_address()) or server_running():
+            sys.exit("the local server is running on port %d; close the game and the "
+                     "server window first (or pass --force to edit anyway)"
+                     % (server_address()[0] or 443))
 
     if args.command == "clear":
         player["CustomizationBag"] = state.new_customization_bag()

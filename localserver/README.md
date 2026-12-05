@@ -57,6 +57,7 @@ on the next launch).
 | `state.json` | Your saved profile (created on first run). Delete it to start over. |
 | `data/gamedb_min.json` | Object UIDs and tuning tables extracted from the game's own data. |
 | `data/store_items.json` | What every store sells: 792 wardrobe pieces, all 28 outfits (12 of them non-player models), 247 vehicles, the health item, and the favour packs with their 1x/3x/5x bundles. Each outfit keeps its piece UIDs so the server can put it on (see `tools/store_items.py`). |
+| `data/outfits.json` | The display name of each of the game's 29 `UFG::StoreOutfit` records, so the outfit changer prints "Agent 47" instead of a UID. It used to read these from `devdata/gamedb.json` and failed without it (see `tools/outfits.py`). |
 | `data/looks.json` | The outfit lookbook: 32 named looks, each a list of `UFG::StoreClothing` UIDs put together by hand - gang, zombie, swat, tactical, suit, triad and no-clothes sets (see `tools/looks.py`). |
 | `data/errands.json` | Every job (`UFG::ErrandTypeMetadata`) with its reward, requirements, prerequisites and completion conditions, plus the `UFG::ErrandRewards` tables (see `tools/errands.py`). |
 | `data/challenges.json` | The rotating challenges (`JiangShiTrial`, `HappyCatTrial`, `EliteGhoulTrial`), their progress tiers and the `UFG::GameRewardTuner` each tier pays (see `tools/challenges.py`). |
@@ -67,7 +68,7 @@ on the next launch).
 | `useroptions.py` | Reads/edits the obfuscated `UserOptions.dat`. |
 | `cert.pem`, `key.pem` | Self-signed certificate for `localhost` (the client does not verify it). |
 | `logs/` | One request log per server run. Lines marked `UNHANDLED` are endpoints with no handler yet. |
-| `tools/` | The scripts used to unpack the game data and decode its schema, crash-analysis helpers, `smoke_test.py`, `test_jobs.py`, `test_shops.py`, `test_looks.py`, `test_unlock.py`, `test_exports.py`, `playermodel.py`, `looks.py` (the lookbook), `schema_dump.py`, `patch_exe.py` (see above), `make_bundle.py` and the data builders (`errands.py`, `challenges.py`, `favour_rewards.py`, `store_items.py`). |
+| `tools/` | The scripts used to unpack the game data and decode its schema, crash-analysis helpers, `smoke_test.py`, `test_jobs.py`, `test_shops.py`, `test_looks.py`, `test_unlock.py`, `test_exports.py`, `playermodel.py`, `looks.py` (the lookbook), `schema_dump.py`, `patch_exe.py` (see above), `make_bundle.py`, `test_endpoints.py`, `test_outfits.py`, `unlock.py` and the data builders (`errands.py`, `challenges.py`, `favour_rewards.py`, `store_items.py`, `outfits.py`). |
 | `devdata/` | Reference data for extending the server: the full object-database export and the client's endpoint and key lists. Not needed to play. |
 
 ## How it works
@@ -545,8 +546,17 @@ function:
   answers (`achievements`, `channel/notices`, `friends`, `leaderboards`, `filtertime`).
 
 Deleting `UnlockBag` (or its `All`) from `state.json` puts all of it back; nothing else
-in the profile is undone. `tools/test_unlock.py` checks both halves: what a profile
-without the flag gets and what the flag adds.
+in the profile is undone. `tools/unlock.py` does that and its opposite for you, so the
+file never has to be edited by hand - it is indented, the bag is a dozen lines, and
+cutting them out by eye is how a profile stops being readable JSON:
+
+    python tools/unlock.py status      locked or unlocked, and whether it is filled
+    python tools/unlock.py on          the menu press's write: the flag, an empty board, a joined event
+    python tools/unlock.py off         delete UnlockBag, rebuild the rivals bare
+
+Close the game and the server first (the server holds `state.json` in memory), or pass
+`--force`. `tools/test_unlock.py` checks both halves: what a profile without the flag
+gets, what the flag adds, and that `unlock.py` writes the same flag the press does.
 
 ### Trying it without the game
 
@@ -560,6 +570,7 @@ without the flag gets and what the flag adds.
                                    # the rivals, the contacts
     python tools/test_exports.py   # export missions: money, face, totals, the hourly cap
     python tools/test_endpoints.py # all 112 request paths, and one session end to end
+    python tools/test_outfits.py   # the outfit changer's names, without devdata/
 
 The test scripts build a throw-away profile in a temp folder, so they never touch
 `state.json`. `tools/smoke_test.py` runs the same screens over HTTPS against a running

@@ -7,6 +7,9 @@ camera/dist/
 *.lib
 *.exe.tmp
 
+# the drag-and-drop folder build_package.sh assembles, and its zip
+dist/
+
 # test binaries, if anyone builds them in place
 camera/test_freecam
 camera/test_attach_menu

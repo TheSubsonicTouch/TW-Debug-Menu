@@ -318,6 +318,25 @@ def main():
             len(player["EnforcerUpgradesBag"]), "a load changed the bag"
         return "no flag, no fill"
 
+    def the_changer_writes_the_same_flag():
+        # tools/unlock.py, for a player who would rather not hand-edit state.json: `on`
+        # writes what the menu press writes (the flag, an empty board, a joined event) and
+        # `off` deletes the bag. Neither fills anything - that is the server's job - so a
+        # profile it unlocks still goes through the same ensure_playable as the press.
+        import unlock
+        path = os.path.join(workdir, "changer.json")
+        fresh = state.State(path)
+        unlock.turn_on(fresh.data["player"])
+        bag = fresh.data["player"].get("UnlockBag") or {}
+        assert bag.get("All") is True, bag
+        assert not state.filled(fresh.data["player"]), "unlock.py filled the profile itself"
+        assert fresh.data["player"]["ErrandsBag"]["Day"] == "", "board not redrawn"
+        assert state.trials(fresh.data["player"]).get("OptedIn") is True, "event not joined"
+        unlock.turn_off(fresh.data["player"])
+        assert "UnlockBag" not in fresh.data["player"]
+        assert not state.unlocked(fresh.data["player"])
+        return "on writes the flag, off deletes it"
+
     check("locked board is the ladder", locked_board_is_the_story_ladder)
     check("locked favours level-gated", locked_favours_are_level_gated)
     check("locked event opts out", locked_event_opts_out_on_rotation)
@@ -340,6 +359,7 @@ def main():
     check("contact cards in band", a_contact_card_is_inside_its_band)
     check("restart keeps spending", a_restart_keeps_what_was_spent)
     check("locked profile untouched", a_locked_profile_is_untouched)
+    check("unlock.py turns it on/off", the_changer_writes_the_same_flag)
     print("%d check(s) failed" % len(failures) if failures else "all checks passed")
     return 1 if failures else 0
 

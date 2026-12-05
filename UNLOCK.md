@@ -76,6 +76,23 @@ Four separate things, all fixed here:
 4. **It could not be re-run.** It cleared and rewrote the bags and set the balances, so a
    second press undid everything bought in between.
 
+## Turning it on and off without the menu
+
+`tools/unlock.py` is the same switch from a command line, for a build without the menu or a
+profile that has to be fixed by hand:
+
+    python localserver/tools/unlock.py status    # locked or unlocked, and whether the server filled it
+    python localserver/tools/unlock.py on        # what the press writes - the flag, an empty board, a joined event
+    python localserver/tools/unlock.py off       # delete UnlockBag; the rivals go back to bare
+
+`on` writes no bags, balances or levels, exactly like the press: the fill still happens in
+`state.ensure_playable` on the server's next read. `off` is the "delete UnlockBag" of the
+READMEs, done without hand-editing an indented file. Both want the game and the server
+closed (the server keeps `state.json` in memory), or `--force`.
+
+`tools/test_unlock.py` checks that `on` writes what the press writes and that `off` removes
+it, and the drop folder's SETUP.txt points at it, so a player never has to open the JSON.
+
 ## The data files
 
 Two of the server's catalogue files are new, built from the game's own object database by
