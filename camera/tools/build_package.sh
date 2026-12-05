@@ -401,5 +401,36 @@ echo "   $OUT  ($size)"
 ls -1 "$OUT"
 all=$(find "$OUT" -type f | wc -l | tr -d ' ')
 echo "   $all files; python/ is the bundled interpreter, LocalServer/ the server, the rest the launchers"
+
+# ---- the two zips -----------------------------------------------------------------
+# The one to hand out has the files at its root, so "Extract All" pointed at the game folder
+# is the install. The other keeps them in a folder, for dragging by hand.
+if [ "${TWP_NO_ZIP:-0}" != 0 ]; then
+    say "skipping the zips (TWP_NO_ZIP is set)"
+else
+    say "writing the zips"
+    parent=$(dirname "$OUT")
+    name=$(basename "$OUT")
+    rm -f "$parent/TriadWars-Menu-and-Server.zip" "$parent/TriadWars-DragAndDrop.zip"
+    ( cd "$OUT" && zip -qr -X "$parent/TriadWars-Menu-and-Server.zip" . ) \
+        || die "could not write TriadWars-Menu-and-Server.zip"
+    ( cd "$parent" && zip -qr -X "$parent/TriadWars-DragAndDrop.zip" "$name" ) \
+        || die "could not write TriadWars-DragAndDrop.zip"
+    # root zip: no wrapper folder, every launcher at the top level
+    unzip -l "$parent/TriadWars-Menu-and-Server.zip" | grep -q " Play-TriadWars.bat$" \
+        || { echo "   the root zip does not have the launchers at its root" >&2; fail=1; }
+    unzip -l "$parent/TriadWars-Menu-and-Server.zip" | grep -q " python/python.exe$" \
+        || { echo "   the root zip has no python/python.exe" >&2; fail=1; }
+    # folder zip: one wrapper folder, so a drag does not scatter files
+    unzip -l "$parent/TriadWars-DragAndDrop.zip" | grep -q " $name/Play-TriadWars.bat$" \
+        || { echo "   the folder zip is not wrapped in $name/" >&2; fail=1; }
+    if cmp -s "$parent/TriadWars-Menu-and-Server.zip" "$parent/TriadWars-DragAndDrop.zip"; then
+        echo "   the two zips are identical - one of them is not laid out as it should be" >&2
+        fail=1
+    fi
+    ls -lh "$parent"/*.zip
+fi
 [ "$fail" = 0 ] || die "the folder was built but the checks above failed"
-say "ok - drag the CONTENTS of $OUT into your Triad Wars folder"
+say "ok - $OUT"
+echo "   zip to hand out:    $(dirname "$OUT")/TriadWars-Menu-and-Server.zip  (extract into the game folder)"
+echo "   folder to drag:     $(dirname "$OUT")/TriadWars-DragAndDrop.zip"
