@@ -12,6 +12,10 @@ dist/
 release/TriadWars-DragAndDrop/
 release/*.zip
 
+# downloads/ is NOT build output: it holds the drag-and-drop zip people download, which is
+# committed on purpose (12 MB, and it is the thing the repository is for). Nothing ignores
+# it; the rule above is for release/ only.
+
 # test binaries, if anyone builds them in place
 camera/test_freecam
 camera/test_attach_menu

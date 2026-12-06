@@ -498,6 +498,14 @@ else
         || { echo "   TriadWars-Drag-and-Drop.zip has no dinput8.dll" >&2; fail=1; }
     unzip -l "$parent_abs/TriadWars-Drag-and-Drop.zip" | grep -q " python/python.exe$" \
         || { echo "   TriadWars-Drag-and-Drop.zip has no python/python.exe" >&2; fail=1; }
+    # The copy people download lives in downloads/, in the repository, because release/ is
+    # build output and a zip there is not in the checkout anyone looks at. Writing it here
+    # keeps the two from drifting apart.
+    repo=$(cd "$here/.." && pwd)
+    if [ -d "$repo/downloads" ] || mkdir -p "$repo/downloads" 2>/dev/null; then
+        cp "$parent_abs/TriadWars-Drag-and-Drop.zip" "$repo/downloads/TriadWars-Drag-and-Drop.zip" \
+            && echo "   copy for download:  downloads/TriadWars-Drag-and-Drop.zip"
+    fi
     if cmp -s "$parent_abs/TriadWars-Menu-and-Server.zip" "$parent_abs/TriadWars-DragAndDrop.zip"; then
         echo "   the two zips are identical - one of them is not laid out as it should be" >&2
         fail=1

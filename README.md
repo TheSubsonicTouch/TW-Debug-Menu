@@ -13,6 +13,17 @@ Triad Wars debug menu and mod suite.
 | [`WEATHER.md`](WEATHER.md) | **Weather**: the snow page - what the game can and cannot be asked for, the presets, and how the fall is drawn |
 | [`package/`](package/README.md) | the one launcher this repository changes (`Play-TriadWars.bat`, with the Python check); the build script that assembles the drag-and-drop folder is `camera/tools/build_package.sh` |
 
+## Download it
+
+** [`downloads/TriadWars-Drag-and-Drop.zip`](downloads/TriadWars-Drag-and-Drop.zip) ** - drop it
+into your Triad Wars folder (the one with `TriadWars.exe`), or right-click it and
+"Extract All..." pointing at that folder. The files land beside the exe: `dinput8.dll`, the
+launchers, `LocalServer\`, `python\`. Nothing to install, no Python needed.
+
+The zip is committed here on purpose - `release/` is build output and does not travel with
+the repository, which is why an earlier one was hard to find. `camera/tools/build_package.sh`
+writes this copy as well as the ones in `release/`, so they cannot drift apart.
+
 ## The drag-and-drop folder
 
 `release/TriadWars-DragAndDrop` is one folder whose **contents** go next to `TriadWars.exe`:
