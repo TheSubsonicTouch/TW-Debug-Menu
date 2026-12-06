@@ -27,11 +27,12 @@ TW_FREECAMERA=/path/to/TW_FreeCamera TESTING_SKYBOX=/path/to/TestingSkybox \
 ZIG=/path/to/zig camera/tools/build_package.sh      # if zig is not on PATH
 ```
 
-Two zips are written beside it, in `release/`:
+Three zips are written beside it, in `release/`:
 
 | Zip | For |
 | --- | --- |
-| `TriadWars-Menu-and-Server.zip` | **the one to use**: files at the root, so extract it straight into the Triad Wars folder - one action, no dragging, no subfolder |
+| `TriadWars-Drag-and-Drop.zip` | **the one to hand out**: files at the root, so drop it on the Triad Wars folder (or extract it there) and they land beside `TriadWars.exe` - one action, no subfolder |
+| `TriadWars-Menu-and-Server.zip` | the same files, same layout, without the extra compression pass |
 | `TriadWars-DragAndDrop.zip` | the same files inside a folder, for dragging by hand |
 
 It runs `camera/tools/build_dll.sh` (cloning the two source repositories if they are not

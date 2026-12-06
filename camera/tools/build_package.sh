@@ -155,17 +155,22 @@ There is nothing to install, and nothing else to download.
 
 1. INSTALL - ONE STEP
 ---------------------
-Two ways, both fine:
+Put these files next to TriadWars.exe. Three ways, all fine:
 
-  From the .zip   Right-click the .zip, "Extract All...", and point it straight at your
+  Drag the zip    Drag TriadWars-Drag-and-Drop.zip onto your Triad Wars folder, or open it
+                  and drag everything inside it out. Either way the files must land beside
+                  TriadWars.exe, not in a subfolder.
+
+  Extract the zip Right-click the .zip, "Extract All...", and point it straight at your
                   Triad Wars folder (the one with TriadWars.exe in it). Say yes when it
-                  asks to merge. That is the whole install.
+                  asks to merge.
 
   From the folder Open the unzipped folder - the one with Play-TriadWars.bat in it - press
                   Ctrl+A to select everything inside it, and drag it into your Triad Wars
                   folder. Drag the CONTENTS, not the folder itself.
 
-Either way the files end up next to TriadWars.exe, not in a subfolder.
+A useful check: after the copy, Play-TriadWars.bat is in the same window as TriadWars.exe.
+If it is in a folder instead, drag its contents up one level and delete the empty folder.
 
 Your game folder then has, next to TriadWars.exe:
 
@@ -193,7 +198,9 @@ starts LocalServer minimised on the bundled Python, and launches the game. Leave
 minimised server window open while you play; closing it closes the shop, the map and the
 save.
 
-In game, INSERT or F1 opens the menu.
+In game, INSERT or F1 opens the menu. The Weather page is near the top: pick Flurries,
+Snow or Blizzard and it starts snowing - it keeps snowing with the menu closed, and Off
+puts the game's own weather back.
 
 
 3. UNLOCK EVERYTHING
@@ -391,6 +398,15 @@ for f in dinput8.dll Play-TriadWars.bat python/python.exe python/python313.zip \
          SETUP.txt; do
     [ -f "$OUT/$f" ] || { echo "   MISSING: $f" >&2; fail=1; }
 done
+# A launcher that uses %ROOT% has to set it first: Player-Model-Changer.bat shipped once
+# without the line, and a .bat with an unset variable fails silently in the folder it is
+# run from (the reason it was easy to miss).
+for bat in "$OUT"/*.bat; do
+    if grep -qi "%ROOT%" "$bat" && ! grep -qi 'set "ROOT=' "$bat"; then
+        echo "   $(basename "$bat") uses %ROOT% without setting it" >&2
+        fail=1
+    fi
+done
 for unwanted in LocalServer/devdata LocalServer/state.json LocalServer/logs \
                 LocalServer/__pycache__; do
     [ -e "$OUT/$unwanted" ] && { echo "   SHOULD NOT BE THERE: $unwanted" >&2; fail=1; }
@@ -456,7 +472,12 @@ else
     # zips are named absolutely here; a relative $OUT would otherwise write them inside
     # the folder being zipped.
     parent_abs=$(cd "$parent" && pwd)
-    rm -f "$parent_abs/TriadWars-Menu-and-Server.zip" "$parent_abs/TriadWars-DragAndDrop.zip"
+    rm -f "$parent_abs/TriadWars-Menu-and-Server.zip" "$parent_abs/TriadWars-DragAndDrop.zip" \
+          "$parent_abs/TriadWars-Drag-and-Drop.zip"
+    # -9 for the one to hand out: the bundled python/ is already compressed, so it only saves
+    # about 80 KB, and it costs a couple of seconds - worth it for the file people download.
+    ( cd "$OUT" && zip -qr -X -9 "$parent_abs/TriadWars-Drag-and-Drop.zip" . ) \
+        || die "could not write TriadWars-Drag-and-Drop.zip"
     ( cd "$OUT" && zip -qr -X "$parent_abs/TriadWars-Menu-and-Server.zip" . ) \
         || die "could not write TriadWars-Menu-and-Server.zip"
     ( cd "$parent" && zip -qr -X "$parent_abs/TriadWars-DragAndDrop.zip" "$name" ) \
@@ -469,6 +490,14 @@ else
     # folder zip: one wrapper folder, so a drag does not scatter files
     unzip -l "$parent_abs/TriadWars-DragAndDrop.zip" | grep -q " $name/Play-TriadWars.bat$" \
         || { echo "   the folder zip is not wrapped in $name/" >&2; fail=1; }
+    # the one to hand out: files at its root, the same layout as the other root zip, and the
+    # exe's launcher where the game looks for it
+    unzip -l "$parent_abs/TriadWars-Drag-and-Drop.zip" | grep -q " Play-TriadWars.bat$" \
+        || { echo "   TriadWars-Drag-and-Drop.zip does not have the launchers at its root" >&2; fail=1; }
+    unzip -l "$parent_abs/TriadWars-Drag-and-Drop.zip" | grep -q " dinput8.dll$" \
+        || { echo "   TriadWars-Drag-and-Drop.zip has no dinput8.dll" >&2; fail=1; }
+    unzip -l "$parent_abs/TriadWars-Drag-and-Drop.zip" | grep -q " python/python.exe$" \
+        || { echo "   TriadWars-Drag-and-Drop.zip has no python/python.exe" >&2; fail=1; }
     if cmp -s "$parent_abs/TriadWars-Menu-and-Server.zip" "$parent_abs/TriadWars-DragAndDrop.zip"; then
         echo "   the two zips are identical - one of them is not laid out as it should be" >&2
         fail=1
@@ -477,5 +506,5 @@ else
 fi
 [ "$fail" = 0 ] || die "the folder was built but the checks above failed"
 say "ok - $OUT"
-echo "   zip to hand out:    $(dirname "$OUT")/TriadWars-Menu-and-Server.zip  (extract into the game folder)"
+echo "   zip to hand out:    $(dirname "$OUT")/TriadWars-Drag-and-Drop.zip  (extract into the game folder)"
 echo "   folder to drag:     $(dirname "$OUT")/TriadWars-DragAndDrop.zip"

@@ -3,6 +3,7 @@ rem Pick an outfit for your enforcer: the same numbered picker as Change-Look.ba
 rem (The original pack opened a Tk window here; the bundled Python has no Tk, and this
 rem is the same choice from the same profile.)
 setlocal
+set "ROOT=%~dp0"
 cd /d "%~dp0"
 set "PYTHON=%ROOT%python\python.exe"
 if not exist "%~dp0python\python.exe" (
