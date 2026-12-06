@@ -21,6 +21,7 @@ F10                       panic: camera back, attach off
 camera/src/          the camera module's sources, extended (freecam.h/.c, freecam_game.*)
 camera/src/freecam_bus.*        new: the menu -> camera hand-over (no locks, one int each way)
 camera/patch/        the menu half: the row, its switch, and the patch to the menu's source
+camera/patch/weather_*  the Weather page's model, its menu half and its suite (see WEATHER.md)
 camera/patch/upstream/          the camera module's patch, as a diff against the published sources
 camera/tools/run_tests.py       builds and runs the test binaries
 camera/tools/build_package.sh   builds the drag-and-drop folder (+ zip), see below
@@ -45,11 +46,13 @@ python3 camera/tools/run_tests.py
 38 check(s), 0 failure(s)
 == menu -> camera path
 24 check(s), 0 failure(s)
+== weather page
+72 check(s), 0 failure(s)
 == unlock press
 16 check(s), 0 failure(s)
 ```
 
-All four are plain C99 / C++17 with no game and no Windows calls, which is the point: the
+All of them are plain C99 / C++17 with no game and no Windows calls, which is the point: the
 two things that go wrong quietly - the maths of the pose, and which way the row's switch
 goes while the camera is still answering - are checked here rather than in game. The last
 one is [`unlock/`](../UNLOCK.md)'s menu half: it runs the real `unlock_all_content.cpp`

@@ -2,7 +2,7 @@
 
     python camera/tools/run_tests.py
 
-Six binaries, because there are six things that cannot be checked in game:
+Seven binaries, because there are seven things that cannot be checked in game:
 
   * the camera core - the maths, the ini parser, the toggle/movement state machine, the
     attached pose and the menu/camera hand-over: plain C, no Windows calls;
@@ -15,6 +15,8 @@ Six binaries, because there are six things that cannot be checked in game:
   * the session page - the LAN session protocol and the Session page's rows, including
     the parser against hostile input: a port open to the LAN is the one place another
     machine's bytes reach this one;
+  * the weather page - the presets, the flakes' closed-form fall at any frame rate, the
+    numbers the rows accept, and the shader's text against what the C++ uploads to it;
   * the session over a socket - the real session_net.cpp, over real UDP on the loopback:
     a HELLO, the joiner's published turf arriving on the host's roster, a wrong password
     refused, junk ignored, and the port given back;
@@ -113,6 +115,15 @@ def main():
            os.path.join(PATCH, "session_menu.cpp")]
     print("== session page")
     ok = run(cmd, sessions) and ok
+
+    # The Weather page: the presets, the fall's arithmetic, the shader's text. Its menu half
+    # is compiled out here (TW_WEATHER_TEST), the same way the Session page's is.
+    weather = os.path.join(work, "test_weather")
+    cmd = [cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-DTW_WEATHER_TEST", "-I", PATCH,
+           "-o", weather, os.path.join(PATCH, "test_weather.cpp"),
+           os.path.join(PATCH, "weather_core.cpp"), os.path.join(PATCH, "weather_menu.cpp")]
+    print("== weather page")
+    ok = run(cmd, weather) and ok
 
     # The same page over a real UDP socket. session_net.cpp is the DLL's only socket code,
     # and it is Windows code; this compiles it against a small Winsock->POSIX shim (a macro

@@ -10,6 +10,7 @@ Triad Wars debug menu and mod suite.
 | `camera/` | the **Attach to the player** camera mode, its menu row, its tests, and a script that builds `dinput8.dll` from the two source repositories |
 | `localserver/` | the local server the package runs, as source: `state.py`, `handlers.py`, `data/*.json`, `tools/` |
 | [`UNLOCK.md`](UNLOCK.md) | **Unlock all content**: what the menu press writes, what the server fills from it, and what the player ends up with |
+| [`WEATHER.md`](WEATHER.md) | **Weather**: the snow page - what the game can and cannot be asked for, the presets, and how the fall is drawn |
 | [`package/`](package/README.md) | the one launcher this repository changes (`Play-TriadWars.bat`, with the Python check); the build script that assembles the drag-and-drop folder is `camera/tools/build_package.sh` |
 
 ## The drag-and-drop folder
@@ -68,7 +69,7 @@ nothing is integrated, so it cannot lag or drift.
   applies the feature, and builds and checks `dinput8.dll` with zig
 
 ```sh
-python3 camera/tools/run_tests.py        # 300 camera, 38 menu, 24 path, 117 session, 16 unlock
+python3 camera/tools/run_tests.py        # 300 camera, 38 menu, 24 path, 117 session, 72 weather, 16 unlock
 ZIG=/path/to/zig camera/tools/build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox
 ```
 

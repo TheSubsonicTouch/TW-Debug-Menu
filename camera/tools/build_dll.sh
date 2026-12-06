@@ -47,6 +47,11 @@ rm -rf "$TS2/examples" "$TS2/backends" "$TS2/misc" "$TS2/docs" 2>/dev/null || tr
 echo "== applying Attach to the player"
 python3 "$here/patch/apply_menu_patch.py" "$FC2"
 
+echo "== applying the Weather page (the snow)"
+# the page's sources and its two wiring points live with the menu ($FC2); the engine weather
+# it calls is game_hooks.cpp, which is TestingSkybox's ($TS2)
+python3 "$here/patch/apply_weather_patch.py" "$FC2" "$TS2"
+
 echo "== applying the new Unlock all content"
 # game_hooks.cpp is not in this repository's copy of TestingSkybox: fetch it when the
 # checkout does not carry it, then swap the gamedb-driven definition for the profile-only
@@ -77,7 +82,7 @@ add = ("src/freecam_game.cpp src/input_block.cpp \\\n"
        "         src/freecam_bus.cpp src/freecam_attach_menu.cpp "
        "src/freecam_attach_menu_core.cpp \\\n"
        "         src/session_core.cpp src/session_net.cpp src/session_menu.cpp \\\n"
-       "         src/imgui.cpp")
+       "         src/weather_core.cpp src/weather_menu.cpp src/imgui.cpp")
 if anchor not in text:
     sys.exit("build_menu.sh: could not find the file list to extend")
 text = text.replace(anchor, add, 1)
@@ -88,7 +93,8 @@ copy_new = ('cp freecam_game.h freecam_game.cpp input_block.h input_block.cpp \\
             '   freecam_bus.h freecam_bus.cpp freecam_attach_menu.h \\\n'
             '   freecam_attach_menu.cpp freecam_attach_menu_core.cpp \\\n'
             '   session_core.h session_core.cpp session_net.h session_net.cpp \\\n'
-            '   session_menu.h session_menu.cpp "$OUT/src/"')
+            '   session_menu.h session_menu.cpp weather_core.h weather_core.cpp \\\n'
+            '   weather_menu.cpp "$OUT/src/"')
 if copy not in text:
     sys.exit("build_menu.sh: could not find the file copy to extend")
 open(path, "w").write(text.replace(copy, copy_new, 1))
@@ -132,7 +138,9 @@ if [ -n "$strings_at" ]; then
                "Attach: on - looking through the player's eyes" \
                "UnlockBag" "the server fills the profile" \
                "Session ID" "Host session" "Join session" "Nickname" \
-               "LocalServer/session.json"; do
+               "LocalServer/session.json" \
+               "Flake size" "Motion blur" "Snow keeps falling while the menu is closed" \
+               "Off: the game's own weather" "%s: %d flakes, wind %d%%, sun %d%%"; do
         if ! strings -a "$OUT/dinput8.dll" | grep -qF "$want"; then
             echo "   MISSING from the DLL: $want" >&2
             fail=1
