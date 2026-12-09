@@ -81,7 +81,6 @@ anchor = "src/freecam_game.cpp src/input_block.cpp src/imgui.cpp"
 add = ("src/freecam_game.cpp src/input_block.cpp \\\n"
        "         src/freecam_bus.cpp src/freecam_attach_menu.cpp "
        "src/freecam_attach_menu_core.cpp \\\n"
-       "         src/session_core.cpp src/session_net.cpp src/session_menu.cpp \\\n"
        "         src/weather_core.cpp src/weather_menu.cpp src/imgui.cpp")
 if anchor not in text:
     sys.exit("build_menu.sh: could not find the file list to extend")
@@ -92,27 +91,13 @@ copy = 'cp freecam_game.h freecam_game.cpp input_block.h input_block.cpp "$OUT/s
 copy_new = ('cp freecam_game.h freecam_game.cpp input_block.h input_block.cpp \\\n'
             '   freecam_bus.h freecam_bus.cpp freecam_attach_menu.h \\\n'
             '   freecam_attach_menu.cpp freecam_attach_menu_core.cpp \\\n'
-            '   session_core.h session_core.cpp session_net.h session_net.cpp \\\n'
-            '   session_menu.h session_menu.cpp weather_core.h weather_core.cpp \\\n'
+            '   weather_core.h weather_core.cpp \\\n'
             '   weather_menu.cpp "$OUT/src/"')
 if copy not in text:
     sys.exit("build_menu.sh: could not find the file copy to extend")
 open(path, "w").write(text.replace(copy, copy_new, 1))
 EOF
 }
-
-# The Session page is the only part of this DLL that opens a socket, so the link needs
-# Winsock. build_menu.sh's link line does not have it.
-python3 - "$FC2/FreeCam/menu/build_menu.sh" <<'PYPATCH'
-import sys
-path = sys.argv[1]
-text = open(path, encoding="utf-8").read()
-old = "-ldinput8 -lversion -lwinmm"
-new = "-ldinput8 -lversion -lwinmm -lws2_32"
-if old not in text:
-    sys.exit("build_menu.sh: could not find the link line to extend")
-open(path, "w", encoding="utf-8").write(text.replace(old, new, 1))
-PYPATCH
 
 echo "== building (zig cc, x86_64-windows-gnu)"
 cd "$FC2/FreeCam/menu"
@@ -137,8 +122,6 @@ if [ -n "$strings_at" ]; then
     for want in "Attach to the player" "attached to the player" "AddAttachRow" \
                "Attach: on - looking through the player's eyes" \
                "UnlockBag" "the server fills the profile" \
-               "Session ID" "Host session" "Join session" "Nickname" \
-               "LocalServer/session.json" \
                "Flake size" "Motion blur" "Snow keeps falling while the menu is closed" \
                "Off: the game's own weather" "%s: %d flakes, wind %d%%, sun %d%%"; do
         if ! strings -a "$OUT/dinput8.dll" | grep -qF "$want"; then

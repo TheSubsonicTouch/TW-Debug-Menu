@@ -1,6 +1,7 @@
 """Decode / edit the client's XOR-obfuscated UserOptions.dat.
 
     python useroptions.py show
+    python useroptions.py get <Key>              print one value, e.g. get Environment
     python useroptions.py set <Key> <Value>      e.g.  set Environment localhost
     python useroptions.py restore                put back UserOptions.dat.orig
 """
@@ -41,10 +42,21 @@ def set_param(text, key, value):
     return text.replace("</UserOptions>", line + "\r\n</UserOptions>")
 
 
+def get_param(text, key):
+    """The value of one <Param key="...">...</Param>, or "" if it is not there."""
+    start = text.find('key="%s">' % key)
+    if start < 0:
+        return ""
+    start += len('key="%s">' % key)
+    return text[start:text.find("<", start)].strip()
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "show"
     if cmd == "show":
         print(read())
+    elif cmd == "get":
+        print(get_param(read(), sys.argv[2]))
     elif cmd == "set":
         write(set_param(read(), sys.argv[2], sys.argv[3]))
         print(read())

@@ -65,7 +65,7 @@ def load(path=None):
     data["rivals"] = [r for r in rivals if isinstance(r, dict) and r.get("name")]
     # The few other fields the menu also writes (role, me, host, password) are passed through
     # as they are: nothing here depends on them, and a caller that reads the file directly
-    # (sessionpeer show) should see what is actually in it.
+    # should see what is actually in it.
     return data
 
 

@@ -69,11 +69,10 @@ on the next launch).
 | `data/unlock_rules.json` | The two game constants the unlock cannot derive from the server's data - the XP of level 50 and the upgrades with no favour card - so the menu press needs no game database (see `tools/unlock_rules.py`). |
 | `useroptions.py` | Reads/edits the obfuscated `UserOptions.dat`. |
 | `session.py` | Reads `session.json` (written by the debug menu's Session page) and serves the other players in the session as the map's rivals, in front of the seven AI ones: their name, Face, the level their XP earns, and the rackets on their turf. |
-| `sessionpeer.py` | The launcher half of a session: `start` hosts on this machine, `join --id --host` points the client at the host, `stop` puts it back. `Multiplayer-Session.bat` is the double-clickable wrapper. |
 | `cert.pem`, `key.pem` | Self-signed certificate for `localhost` (the client does not verify it). |
 | `logs/` | One request log per server run. Lines marked `UNHANDLED` are endpoints with no handler yet. |
 | `tools/` | The scripts used to unpack the game data and decode its schema, crash-analysis helpers, `smoke_test.py`, `test_jobs.py`, `test_shops.py`, `test_looks.py`, `test_unlock.py`, `test_exports.py`, `test_economy.py` (warehouse, black market, export slots), `playermodel.py`, `looks.py` (the lookbook), `schema_dump.py`, `patch_exe.py` (see above), `make_bundle.py`, `test_endpoints.py`, `test_outfits.py`, `test_session.py` (a session's members on the map),
-`test_sessionpeer.py` (the join address), `unlock.py` and the data builders (`errands.py`, `challenges.py`, `favour_rewards.py`, `store_items.py`, `outfits.py`). |
+`unlock.py` and the data builders (`errands.py`, `challenges.py`, `favour_rewards.py`, `store_items.py`, `outfits.py`). |
 | `devdata/` | Reference data for extending the server: the full object-database export and the client's endpoint and key lists. Not needed to play. |
 
 ## A session (playing on a friend's map)
@@ -91,19 +90,8 @@ the world's rivals, so a member who joined a second ago is on the map on the nex
 The session's members are served **first**, keyed by that `id`, and the seven AI rivals
 follow them: a raid on index 0 is a raid on a real player's gang, and removing the file (or
 `Leave session`) puts the AI rivals back where they were. `id` is the same number on both
-machines - the menu computes it with `RivalId` in `camera/patch/session_core.cpp`, this server
-with `stable_id` here - so the host serves a friend under the id the friend's own machine
-knows it by, and a raid's results name the right player.
-
-`sessionpeer.py` is the launcher half, for the one thing a menu inside the game cannot do: a
-client reads `Environment` from `UserOptions.dat` once, at startup, so a joiner's **address**
-has to be set before the game runs. `sessionpeer.py join --id 123456 --host 192.168.1.5`
-does that (and writes the `session.json` above, which the menu then adopts), `start` hosts on
-this machine, `stop` puts the client back on `localhost`. `Multiplayer-Session.bat` is the
-double-clickable wrapper for both.
-
-Nothing here needs the internet, an account, or a forwarded port: the host's own server is
-the session's server, and both players are on the same network.
+Nothing here needs the internet, an account, or a forwarded port: the server runs on the same
+machine as the game, and the client talks to it as `localhost`.
 
 ## How it works
 

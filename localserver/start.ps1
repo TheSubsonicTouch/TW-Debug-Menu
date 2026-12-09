@@ -38,7 +38,17 @@ if (-not (Test-Path -LiteralPath $Python)) {
 }
 
 # The client must point at localhost; UserOptions.dat.orig keeps the original.
-& $Python (Join-Path $here 'useroptions.py') set Environment localhost | Out-Null
+#
+# This runs on every launch, and it is the repair for a stale address: a session tool used to
+# be shipped that pointed Environment at a friend's machine, and a game started without that
+# tool then failed to connect. Saying it out loud when the value has to be changed means the
+# symptom is explainable instead of silent.
+$here_path = Join-Path $here 'useroptions.py'
+$current = (& $Python $here_path get Environment 2>$null)
+if ($current -and $current.Trim() -ne 'localhost') {
+    Write-Host "Environment was '$($current.Trim())'; setting it back to localhost."
+}
+& $Python $here_path set Environment localhost | Out-Null
 
 Start-Process -FilePath $Python -ArgumentList 'server.py' -WorkingDirectory $here -WindowStyle Minimized
 
