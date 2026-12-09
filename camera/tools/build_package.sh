@@ -198,6 +198,11 @@ In game, INSERT or F1 opens the menu. The Weather page is near the top: pick Flu
 Snow or Blizzard and it starts snowing - it keeps snowing with the menu closed, and Off
 puts the game's own weather back.
 
+Both pages are in the list together, near the top. Weather is the snow; Player size is
+big player (3x), mini player (0.4x) and any size in between typed into its Size row. With
+the menu closed the keys B, V and N are big, mini and normal, so you can change size
+while playing. Normal size gives the game's own player back, entry for entry.
+
 
 3. UNLOCK EVERYTHING
 --------------------
@@ -378,7 +383,7 @@ for unwanted in LocalServer/devdata LocalServer/state.json LocalServer/logs \
     [ -e "$OUT/$unwanted" ] && { echo "   SHOULD NOT BE THERE: $unwanted" >&2; fail=1; }
 done
 if command -v strings >/dev/null 2>&1; then
-    for want in "UnlockBag" "the server fills the profile"; do
+    for want in "UnlockBag" "the server fills the profile" "Big player" "Mini player"; do
         strings -a "$OUT/dinput8.dll" | grep -qF "$want" || { echo "   DLL lacks: $want" >&2; fail=1; }
     done
 fi

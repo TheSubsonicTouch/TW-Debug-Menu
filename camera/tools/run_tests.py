@@ -2,7 +2,7 @@
 
     python camera/tools/run_tests.py
 
-Six binaries, because there are six things that cannot be checked in game:
+Seven binaries, because there are seven things that cannot be checked in game:
 
   * the camera core - the maths, the ini parser, the toggle/movement state machine, the
     attached pose and the menu/camera hand-over: plain C, no Windows calls;
@@ -14,6 +14,9 @@ Six binaries, because there are six things that cannot be checked in game:
     is kept, and a camera that lets go puts the row back;
   * the weather page - the presets, the flakes' closed-form fall at any frame rate, the
     numbers the rows accept, and the shader's text against what the C++ uploads to it;
+  * the player size page - Big and mini at the sizes they claim, the numbers a player types,
+    and a player's node followed frame by frame: a car handing over a new node, the engine
+    rewriting the matrix, and a page started on a player who is already big;
   * the unlock press - the real unlock_all_content.cpp, with the menu's own JSON tree and
     filesystem helpers behind it: a fresh profile is flagged, a played one is left alone,
     and the local server then fills the profile from the same files (that last check runs
@@ -107,6 +110,16 @@ def main():
     print("== weather page")
     ok = run(cmd, weather) and ok
 
+
+    # The Player size page: the sizes, the numbers the rows take, the matrix arithmetic, and
+    # a node followed frame by frame through the cases that break a one-shot version - the
+    # game replacing the node, the engine rewriting it, and a page started on a big player.
+    size = os.path.join(work, "test_size.exe" if os.name == "nt" else "test_size")
+    cmd = [cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-DTW_SIZE_TEST", "-I", PATCH,
+           "-o", size, os.path.join(PATCH, "test_size.cpp"),
+           os.path.join(PATCH, "size_core.cpp"), os.path.join(PATCH, "size_menu.cpp")]
+    print("== player size page")
+    ok = run(cmd, size) and ok
 
     # The unlock press: the real file, the menu's json tree (json_util.h, as published in
     # TestingSkybox and kept next to the patch so this suite runs without a checkout of it),
