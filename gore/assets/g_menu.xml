@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PropertySet name="UI-SDMOD-Gore-Pause">
+    <Property name="operation" type="String">sdmod_gore_settings</Property>
+    <Property name="caption" type="String">GORE SETTINGS</Property>
+</PropertySet>

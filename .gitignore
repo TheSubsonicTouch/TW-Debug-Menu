@@ -1,8 +1,13 @@
 # workspace artifacts - not part of the mod
 extracted/
 reverse/
-# rebuilt menu checkouts / build trees (recreate with gore/tools/build_dll.sh)
+# build trees
 build/
 # python
 __pycache__/
 *.pyc
+
+# gore build intermediates
+gore/dist/obj/
+gore/dist/*.pdb
+gore/dist/*.lib

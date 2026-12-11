@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PropertySet name="object-physical-prop-StreamedObject-SDMOD_GoreArmLo">
+	<Parent>object-physical-StreamedObject</Parent>
+	<Parent>default-component-RigidBody</Parent>
+	<Property name="AIDataBuild" type="Boolean">false</Property>
+	<Property name="CollisionModelName" type="SymbolUC">GOREARML01_P</Property>
+	<Property name="PerceivedDangerous" type="Boolean">false</Property>
+	<Property name="component_CharacterAnimation" type="PropSet">
+		<PropertySet name="component_CharacterAnimation" schema="default-component-CharacterAnimation">
+			<Property name="RigName" type="String">GOREARML01</Property>
+		</PropertySet>
+	</Property>
+	<Property name="component_BaseAnimation" type="PropSet">
+		<PropertySet name="component_CharacterAnimation" schema="default-component-CharacterAnimation">
+			<Property name="RigName" type="String">GOREARML01</Property>
+		</PropertySet>
+	</Property>
+	<Property name="component_StreamedResource" type="PropSet">
+		<PropertySet name="component_StreamedResource" schema="default-component-StreamedResource">
+			<Property name="ResourceList" type="List">
+				<ListProperty type="Symbol">Data\Mods\Gore\GoreArmLo</ListProperty>
+			</Property>
+			<Property name="TextureSetList" type="List">
+				<ListProperty type="Symbol">Data\Mods\Gore\GoreArmLo_ts001</ListProperty>
+			</Property>
+			<Property name="EntityType" type="SymbolUC">PROP</Property>
+			<Property name="TrueCrowdSelectionType" type="UInt32">2</Property>
+		</PropertySet>
+	</Property>
+</PropertySet>

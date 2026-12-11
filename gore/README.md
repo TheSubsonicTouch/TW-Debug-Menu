@@ -1,163 +1,107 @@
-# Gore Pack for Triad Wars - a port of Zippy's Gore Mod: Enhanced
+# TriadWars Gore Pack (v2) - native dismemberment & gibbing
 
-A gore/dismemberment mod for Triad Wars, built as a section of the debug menu
-(`dinput8.dll`). Armed and disarmed from the menu, exactly like every other
-feature in it: **Insert -> Gore Pack**.
+A port of **sdmod's Sleeping Dogs gore mod**
+([`mods/gore`](https://github.com/matteo101man/sdmod/tree/main/mods/gore)) to
+TriadWars - same engine generation (UFG), so the whole mechanism transfers:
+shoot a body part and the limb **collapses to its stump on every LOD and
+shadow**, and real **gib props** (head, brain, arms, hands, legs, feet,
+heart, liver, lung, gut, meat chunks) tumble out with blood from the game's
+own decal spawner.
 
-The source port is [Zippy's Gore Mod: Enhanced](https://steamcommunity.com/workshop/filedetails/?id=3729298708)
-for Garry's Mod (the dismemberment toggle and gore), with the blood-pool and
-screen-debris ideas taken from
-[Dinky's Gore Pack](https://steamcommunity.com/workshop/filedetails/?id=3781636153),
-which itself bundles Zippy's. Garry's Mod Lua cannot run in Triad Wars' engine,
-so what is ported is the **feature set**, implemented through the game's own
-damage, death and decal systems.
+The feature set follows Garry's Mod gore packs (Dinky's / Zippy's Enhanced):
+per-limb severing, headshots, explosion gibs, corpse gibbing - not a screen
+tint.
 
-## The menu rows
+## How it ships (Build-48 debug menu pack)
 
-```
-Insert            open the debug menu
-Gore Pack         master switch: installs / removes the hooks (this is the
-                  "turn it on and off" switch; OFF puts the game's own bytes back)
-Dismemberment     overkill damage: hits are scaled by intensity, so the game's
-                  own severity math (0/1/2) lands in its heaviest reaction bucket
-Blood decals      the game's decal spawner runs extra times per hit - blood and
-                  wound decals laid down thicker, pools that build up
-Screen blood      blood splatter overlay on kills and heavy hits, fading on its
-                  own (Dinky's screen debris)
-Gore intensity    slider, 1.0 - 8.0 (default 3.0): scales the amplification,
-                  the extra decal count and the splatter size
-```
-
-Every row follows the runtime, not the last click: a failed install puts the
-master switch back to off by itself, and the status line always says what
-actually happened (`Gore: hooks installed (3/3)`, `Gore: original code
-restored`, `Gore: signature mismatch - unavailable`).
-
-## Feature mapping: Garry's Mod -> Triad Wars
-
-| Zippy's / Dinky's (GMod) | Triad Wars here | Why |
-|---|---|---|
-| Dismemberment toggle | `Dismemberment` row + damage amplification | the engine has no bone-severing API; scaling damage pushes every hit into the game's heaviest severity class, which drives its most violent reactions. This is an amplifier, not a bone cutter - see Limitations |
-| Gory stumps on limbs | extra blood decals at the hit | the game's own wound/blood decals, spawned thicker at the same spot |
-| New gib models | not portable | the gib meshes live in GMod content; Triad Wars' effect/mesh archives are not available, and the exe carries no gib assets |
-| Fresh Universal Blood Pools | `Blood decals` (extra `SpawnDecals` calls) | blood pools grow because the game's own pool decals are laid down repeatedly |
-| Universal Semi-Dynamic Bleeding Wounds | `Blood decals` | wound decals re-applied per hit persist while the fight runs |
-| Dinky's Screen Debris | `Screen blood` overlay | procedural splatter drawn with ImGui; deaths splash big, heavy hits splash light, both fade on a timer |
-| Simulated Blood Particles / Realistic Blood Physics | partially - via severity | blood particle FX are named in the game's data archives (unavailable), so the mod drives the game's own damage-severity reactions instead of spawning FX by name |
-| Fedhoria active ragdolls | not ported (future work) | needs a dying entity's ragdoll instance; the hook point for it is identified (`RagdollComponent`) but not yet wired |
-| MORTALITY corpse decay | not ported (future work) | the cleanup path (`PedSuspendOption_CleanUpWhenDead`) is identified but not yet hooked |
-
-## How it works
-
-Three functions in `TriadWars.exe`, each found twice over and accepted only
-when the bytes match:
-
-| Hook | RVA | Found by | What it does here |
-|---|---|---|---|
-| `HealthComponent::ApplyHealthDamage` | `0x5BEC30` | string `HealthComponent::ApplyHealthDamage` -> LEA -> `.pdata` function | every point of damage enters here (4 call sites); with `Dismemberment` on, the damage fed to the game is multiplied by the intensity slider |
-| `HealthComponent::SetHealth` | `0x5EC650` | string `EvtEntityDied` (+ cross-check: `EVT_ENTITY_DEATH` referenced inside) | clamps the new health, flips the dead flag at `+0x78`, posts `UFG::EvtEntityDied` - the exact moment of death; a death while armed posts a strong screen splatter |
-| decal spawner (`SpawnDecals`) | `0x211C40` | string `SpawnDecals` -> LEA -> `.pdata` function | with `Blood decals` on, called 1-4 extra times per hit (scaled by intensity) |
-
-The byte sequences, string needles and RVA hints live in
-`gore_signatures.h`, generated by `tools/gen_signatures.py` straight from a
-real `TriadWars.exe`. The runtime re-checks all of it before patching:
-
-1. RVA hint first; on mismatch, the string scan (find the string, find the
-   RIP-relative LEA naming it, take the containing function from `.pdata`,
-   skip the tiny name-registration thunks, match the prologue).
-2. The redirect is `FF 25 00 00 00 00` + a 64-bit absolute address - never a
-   `rel32` across modules.
-3. Stolen bytes are whole instructions (proven at build time by capstone and
-   re-checked at runtime) and position independent, so the trampoline copy
-   runs correctly.
-4. Every other thread is suspended for the write, the write is skipped and
-   retried if any thread's RIP is inside the patched bytes, and the patch is
-   read back before the threads resume.
-5. `Gore Pack` OFF restores the original bytes the same careful way.
-
-If any of that fails, the hook (or the whole pack) simply stays off and the
-status line says so. A different game build can never be patched blind.
-
-## Layout
+The Build-48 menu ships as a binary (`TriadWars-Menu (1).zip` on `main`) with
+no source and no plugin API, so the gore pack installs as a **dinput8
+proxy DLL** next to it:
 
 ```
-gore/
-  gore_core.h/.cpp          portable state, formulas, splatter event ring (tested)
-  gore_menu.h/.cpp          the menu rows + the runtime surface (tested)
-  gore_hooks.h/.cpp         locate -> verify -> trampoline -> detour (Windows)
-  gore_overlay.h/.cpp       screen-blood drawing (ImGui)
-  gore_signatures.h         GENERATED byte signatures - do not edit
-  patch/apply_gore_patch.py puts the feature into a TW_FreeCamera checkout
-  tools/gen_signatures.py   regenerates gore_signatures.h from TriadWars.exe
-  tools/build_dll.sh        one-command: patch + zig build + audit
-  tools/run_tests.py        builds and runs every test
-  tests/                    core tests, menu-row tests, signature audit
+TriadWars/
+  dinput8.dll          <- this build (gore runtime + dinput8 forwarder)
+  dinput8_48.dll       <- the menu's dinput8.dll from TriadWars-Menu (1).zip,
+                          renamed (the proxy loads it; without it the proxy
+                          falls back to System32\dinput8.dll and only gore
+                          is active)
+  gore.ini             <- optional config (defaults are fine)
+  gore/                <- gib content (copy from gore/assets/)
+     gore.bix, gore.big, g_hd1.xml ... g_mt3.xml
+  TW_MenuLog.txt       <- status log (written by both the menu and gore)
 ```
+
+### Hotkeys (logged to `TW_MenuLog.txt`)
+
+| Key | Action |
+|-----|--------|
+| F5  | log a status line (severed victims, gib counts, mount state) |
+| F6  | master on/off (installs/removes all 7 detours) |
+| F7  | dismemberment toggle |
+| F8  | blood decals toggle |
+| F9  | gore intensity cycle (1 / 2 / 3 / 4 / 6 / 8 - scales blood) |
+
+Everything is also available to the in-process Build-48 menu as C exports
+(`GoreHotkey*`) should a future menu build want rows.
+
+## What is hooked (all RVAs disasm-verified against `TriadWars.exe` v1.0.0.48)
+
+| Target | RVA | Purpose |
+|--------|-----|---------|
+| `CDC::DrawSkinnedModel` | `0x6370` | tags the drawn instance's sim-uid, drains `GoreFrame` |
+| `Skinning::DrawSkinnedModel` | `0x223C0` | substitutes severed bones (inverse + transform arrays) |
+| `CDC::DrawRigidModel` | `0x61B0` | hides rigid attachments on severed bones |
+| `BulletManager::ApplyDamage` | `0x4E0A30` | records exact impact point per victim |
+| `HealthComponent::ApplyHealthDamage` | `0x5BEC30` | kill/corpse detection -> sever evaluation |
+| `HealthComponent::SetHealth` | `0x5EC650` | kill-signal fallback probe |
+| `SpawnDecals` | `0x211C40` | blood: trampolined decal bursts |
+
+Every prologue is byte-audited at install time **and** by
+`tests/test_signatures.py` against the real executable (63 checks); a
+mismatched build refuses to patch.
+
+Engine calls used (see `tw_addresses.h`): `GetBoneIndex`, `GetPositionWS`,
+`GetComponentOfType/Next`, `FindPropertySet`, `NewLoadXML`, `SpawnObject`,
+`QueueDelete`, `SetMotionType`, `SetVelocity/Angular`, `LoadBigFileIndex`,
+`StringToSymbol`, `SpawnDecals`.
 
 ## Build
 
 ```sh
-# one command (needs zig: `pip install ziglang` + a wrapper script)
-ZIG=/path/to/zig gore/tools/build_dll.sh /path/to/TW_FreeCamera /path/to/TestingSkybox
+PYTHON=python3 gore/tools/build_proxy.sh     # needs: pip install ziglang pefile
+python3 gore/tools/run_tests.py              # 203 checks (core + menu + signatures)
 ```
 
-which is `apply_gore_patch.py` + the menu's own `build_menu.sh` + a PE audit.
-The two source checkouts are the public ones:
-[TW_FreeCamera](https://github.com/TheSubsonicTouch/TW_FreeCamera) (the menu)
-and [TestingSkybox](https://github.com/TheSubsonicTouch/TestingSkybox) (the
-game glue).
+`gore/dist/dinput8.dll` is the deliverable (x64 PE, exports
+`DirectInput8Create` / `DllCanUnloadNow` / `DllGetClassObject`).
 
-## Test
+## Content
 
-```sh
-python3 gore/tools/run_tests.py [path/to/TriadWars.exe]
-```
+`gore/assets/` is copied verbatim from sdmod's `mods/gore/`: `gore.big`
+(9.9 MB of gib meshes/materials), `gore.bix` (its big-file index) and the 18
+loose gib PropertySet XMLs (`g_hd1..g_mt3.xml`).  At runtime the pack mounts
+`gore/gore.bix` through `LoadBigFileIndex` and registers the XMLs through
+`PropertySetManager::NewLoadXML`; until PropertySetManager exists it retries
+once a frame, so startup order never matters.
 
-* **gore core** - amplification and decal formulas at both ends of the slider,
-  event-ring order/expiry/overflow, deterministic splatter layouts.
-* **gore menu rows** - every switch's direction, click behaviour, a failed
-  install putting the master row back to off, sync following the runtime.
-* **signatures** - `gore_signatures.h` re-audited against the real executable:
-  string, LEA, `.pdata` function, prologue bytes, clean instruction boundaries,
-  position independence, cross-needle.
+## Source map
 
-## Install
+| File | Role |
+|------|------|
+| `gore_tw.cpp` / `gore_tw.h` | the port: classification, severing, gib spawn, `GoreFrame` queues |
+| `gore_hooks.cpp` / `gore_hooks.h` | detours, trampolines, ThreadSet-suspend patching, hotkey exports |
+| `gore_signatures.h` | the 7 hook signatures (RVA + prologue bytes) |
+| `tw_addresses.h` | disasm-verified Build-48 address table |
+| `gore_proxy.c` / `dinput8.def` | dinput8 forwarder to `dinput8_48.dll`, F5-F9 watcher |
+| `gore_core.*`, `gore_menu.*`, `gore_overlay.*` | portable state/menu-row model (unit-tested; no menu rows on Build-48) |
+| `gore_log.h` | `TW_Log` -> `TW_MenuLog.txt` |
+| `tests/` | 203 checks: core formulas, menu row behaviour, signature audit vs the exe |
 
-1. Build (above), or take `gore/dist/dinput8.dll` from this repository.
-2. Put it in the Triad Wars folder **instead of** the menu's `dinput8.dll`
-   (same drag-and-drop install the menu itself uses; keep the old one as
-   `dinput8.original.dll` if you want the plain menu back).
-3. Start the game as usual (`Play-TriadWars.bat`), get into the world, press
-   Insert, go to **Gore Pack**, click it on.
+## Deferred (documented gaps)
 
-## Limitations (honest)
-
-* **No true limb severing.** Triad Wars (Sleeping Dogs engine) exposes no
-  dismemberment API, and the data archives that would hold gib meshes and
-  blood particle effects are not available - the exe carries hashed asset
-  names only. What the mod does is amplify the game's own damage severity so
-  kills land in its heaviest reaction class, layer extra blood/wound decals,
-  and put blood on the screen. Zippy's gory stumps and FO76 gib models cannot
-  be recreated without those assets.
-* **The blood is the game's blood.** Extra decals are the game's own decal
-  objects (whichever the hit context configured) spawned more often - there is
-  no invented art in the pack.
-* **Build-locked, on purpose.** Signatures were captured from the beta
-  `TriadWars.exe` (`TW.7z` from the Internet Archive, mirrored in
-  TestingSkybox). Another build fails the byte check and the pack reports
-  `signature mismatch - unavailable` instead of patching anything.
-* **Not yet wired:** Fedhoria-style ragdoll impulses and corpse-decay control.
-  Both hook points are identified (`RagdollComponent`, the ped cleanup path)
-  and can be added as two more rows following the same pattern.
-
-## RE provenance
-
-The three targets were found in `TriadWars.exe` (x64, base `0x140000000`)
-with the menu pack's own `LocalServer/tools/twre.py`: the log strings
-`HealthComponent::ApplyHealthDamage`, `EvtEntityDied` (+ `EVT_ENTITY_DEATH`
-inside the setter) and `SpawnDecals`, their RIP-relative LEAs, and the `.pdata`
-function bounds. `HealthComponent::SetHealth` was confirmed as the death point
-by its disassembly: it clamps health, writes the dead flag at `+0x78`, and
-posts the `EvtEntityDied` event. Severity for the damage path is computed
-inside `ApplyHealthDamage` from `damage / maxHealth` - which is exactly what
-the amplification slider drives.
+* Screen-blood overlay (no ImGui on the Build-48 pack; `ScreenBlood` flag is
+  inert).
+* Ground-ray blood pools (`CastRay` not resolved) - pools are decal bursts.
+* Melee-only severing without a prior bullet hit (no hit-position source).
+* `SetVelocity` vs `SetAngularVelocity` slot assignment is RE-guided but
+  untested in-game.
