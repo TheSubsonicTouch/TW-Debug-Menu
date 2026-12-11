@@ -108,6 +108,15 @@ bool LooksLikeFn(const void* p, const unsigned char* expect, int n) {
     return std::memcmp(p, expect, static_cast<size_t>(n)) == 0;
 }
 
+// The tw::k* table stores LINK-TIME VAs (ImageBase 0x140000000); the game
+// rebases under ASLR, so every absolute use must go through this.
+std::uintptr_t Abs(std::uintptr_t va) {
+    static const std::uintptr_t kImageBase = 0x140000000ull;
+    const std::uintptr_t base =
+        reinterpret_cast<std::uintptr_t>(GetModuleHandleW(nullptr));
+    return base + (va - kImageBase);
+}
+
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
@@ -660,6 +669,12 @@ bool MarkSubtree(void* skel, int rootIdx, int stumpIdx,
             }
             cur = parents[cur];
         }
+    }
+    if (!markedAny) {
+        static std::atomic<int> s_markLog{4};
+        if (s_markLog.fetch_sub(1, std::memory_order_relaxed) > 0)
+            TW_Log("gore: MarkSubtree no bones matched root=%d stump=%d count=%d skel=%p",
+                   rootIdx, stumpIdx, count, skel);
     }
     return markedAny;
 }
@@ -1383,6 +1398,17 @@ unsigned long long HookBulletDmg(void* mgr, void* a2, void* a3, void* a4,
         }
         if (!victim && IsCharacterSimObject(a4)) victim = a4;
 
+        // First shots: publish what we extracted so field logs can confirm
+        // the +0xAC hit-pos guess and the victim chain instead of guessing.
+        {
+            static std::atomic<int> s_hitLog{8};
+            if (s_hitLog.fetch_sub(1, std::memory_order_relaxed) > 0)
+                TW_Log("gore: bullet hasPos=%d pos=(%.2f,%.2f,%.2f) nrm=(%.2f,%.2f,%.2f) victim=%p uid=0x%X",
+                       hasPos ? 1 : 0, hitPos[0], hitPos[1], hitPos[2],
+                       hitNrm[0], hitNrm[1], hitNrm[2],
+                       victim, victim ? SimUidOf(victim) : 0u);
+        }
+
         if (hasPos && victim && IsCharacterSimObject(victim) &&
             !IsProtectedTarget(victim)) {
             const std::uint32_t uid = SimUidOf(victim);
@@ -1476,6 +1502,15 @@ unsigned long long HookHealthDmg(void* self, int damage, void* attacker,
             // A kill with no recorded hit position and a big damage number is
             // an explosion / heavy blast: give it the explosion treatment.
             const bool blast = !hasPos && dmg >= gCfg.explosionThreshold;
+            {
+                static std::atomic<int> s_evalLog{8};
+                if (s_evalLog.fetch_sub(1, std::memory_order_relaxed) > 0)
+                    TW_Log("gore: eval uid=0x%X dmg=%d killed=%d wasDead=%d bullet=%d expl=%d melee=%d hasPos=%d pos=(%.2f,%.2f,%.2f)",
+                           victim ? SimUidOf(victim) : 0u, dmg, killedNow ? 1 : 0,
+                           wasAlreadyDead ? 1 : 0, isBullet ? 1 : 0,
+                           (isExpl || blast) ? 1 : 0, isMelee ? 1 : 0,
+                           hasPos ? 1 : 0, pos[0], pos[1], pos[2]);
+            }
             EvaluateDismember(victim, dmg, killedNow, wasAlreadyDead,
                               isExpl || blast, isMelee, isBullet,
                               hasPos ? pos : nullptr, dir, -1);
@@ -1638,45 +1673,61 @@ bool BigMounted() { return gBigMounted; }
 bool ResolveOnce() {
     if (g_resolved) return true;
 
-    gGetBoneIndex  = reinterpret_cast<GetBoneIndexFn>(tw::kGetBoneIndex);
-    gGetPositionWS = reinterpret_cast<GetPositionWSFn>(tw::kGetPositionWS);
-    gGetComponent  = reinterpret_cast<GetComponentFn>(tw::kGetComponentOfType);
-    gGetComponentNext = reinterpret_cast<GetComponentNFn>(tw::kGetComponentNext);
-    gFindSimObject = reinterpret_cast<FindSimFn>(tw::kSimObjectManagerFind);
-    gFindPropSet   = reinterpret_cast<FindPropSetFn>(tw::kFindPropertySet);
-    gNewLoadXml    = reinterpret_cast<NewLoadXmlFn>(tw::kNewLoadXML);
-    gSpawnObject   = reinterpret_cast<SpawnObjectFn>(tw::kSpawnObject);
-    gQueueDelete   = reinterpret_cast<QueueDeleteFn>(tw::kQueueDelete);
-    gSetMotion     = reinterpret_cast<SetMotionFn>(tw::kSetMotionType);
-    gSetVelocity   = reinterpret_cast<SetVec3Fn>(tw::kSetVelocity);
-    gSetAngularVelocity = reinterpret_cast<SetVec3Fn>(tw::kSetAngularVelocity);
-    gInflate       = reinterpret_cast<InflateFn>(tw::kInflateCandidate);
-    gLoadBigFileIndex = reinterpret_cast<LoadBigIndexFn>(tw::kLoadBigFileIndex);
-    gStringToSymbol = reinterpret_cast<StringToSymbolFn>(tw::kStringToSymbol);
+    // Resolve engine entry points. All tw::k* values are link-time VAs;
+    // Abs() rebases them onto the running image (ASLR) before use.
+    gGetBoneIndex  = reinterpret_cast<GetBoneIndexFn>(Abs(tw::kGetBoneIndex));
+    gGetPositionWS = reinterpret_cast<GetPositionWSFn>(Abs(tw::kGetPositionWS));
+    gGetComponent  = reinterpret_cast<GetComponentFn>(Abs(tw::kGetComponentOfType));
+    gGetComponentNext = reinterpret_cast<GetComponentNFn>(Abs(tw::kGetComponentNext));
+    gFindSimObject = reinterpret_cast<FindSimFn>(Abs(tw::kSimObjectManagerFind));
+    gFindPropSet   = reinterpret_cast<FindPropSetFn>(Abs(tw::kFindPropertySet));
+    gNewLoadXml    = reinterpret_cast<NewLoadXmlFn>(Abs(tw::kNewLoadXML));
+    gSpawnObject   = reinterpret_cast<SpawnObjectFn>(Abs(tw::kSpawnObject));
+    gQueueDelete   = reinterpret_cast<QueueDeleteFn>(Abs(tw::kQueueDelete));
+    gSetMotion     = reinterpret_cast<SetMotionFn>(Abs(tw::kSetMotionType));
+    gSetVelocity   = reinterpret_cast<SetVec3Fn>(Abs(tw::kSetVelocity));
+    gSetAngularVelocity = reinterpret_cast<SetVec3Fn>(Abs(tw::kSetAngularVelocity));
+    gInflate       = reinterpret_cast<InflateFn>(Abs(tw::kInflateCandidate));
+    gLoadBigFileIndex = reinterpret_cast<LoadBigIndexFn>(Abs(tw::kLoadBigFileIndex));
+    gStringToSymbol = reinterpret_cast<StringToSymbolFn>(Abs(tw::kStringToSymbol));
 
-    // Spot-check the two most load-bearing entries so a mismatched build
-    // disables gore instead of jumping into the wrong code.
-    static const unsigned char kGetBoneIndexPrologue[] = {
-        0x48, 0x8B, 0x41, 0x08, 0x45, 0x33, 0xC9, 0x44, 0x8B, 0xD2};
-    if (!LooksLikeFn(reinterpret_cast<const void*>(tw::kGetBoneIndex),
-                     kGetBoneIndexPrologue, 6)) {
-        TW_Log("gore: GetBoneIndex prologue mismatch - runtime disabled");
-        return false;
+    // Spot-check every load-bearing entry against bytes extracted from the
+    // real Build-48 exe so a mismatched build disables gore instead of
+    // jumping into the wrong code.
+    struct Spot { const char* name; std::uintptr_t va; unsigned char b[10]; };
+    static const Spot kSpots[] = {
+        {"GetBoneIndex",      0x1401F3890, {0x48,0x8B,0x41,0x08,0x45,0x33,0xC9,0x44,0x8B,0xD2}},
+        {"GetPositionWS",     0x1401F6280, {0x48,0x8B,0xC4,0x48,0x89,0x58,0x08,0x48,0x89,0x70}},
+        {"SpawnObject",       0x14063DF30, {0x48,0x89,0x5C,0x24,0x08,0x48,0x89,0x6C,0x24,0x10}},
+        {"QueueDelete",       0x1400A9680, {0x40,0x53,0x48,0x83,0xEC,0x30,0x48,0xC7,0x44,0x24}},
+        {"NewLoadXML",        0x1402276D0, {0x40,0x55,0x56,0x57,0x48,0x83,0xEC,0x50,0x48,0xC7}},
+        {"LoadBigFileIndex",  0x1402377D0, {0x88,0x54,0x24,0x10,0x55,0x56,0x57,0x48,0x81,0xEC}},
+        {"StringToSymbol",    0x1401C34F0, {0x4C,0x8B,0xC1,0x48,0x85,0xC9,0x74,0x3B,0x0F,0xB6}},
+        {"GetComponentOfType",0x1401C8AE0, {0x44,0x8B,0x49,0x60,0x44,0x8B,0xDA,0x45,0x85,0xC9}},
+        {"SetMotionType",     0x1400C7220, {0x40,0x53,0x48,0x83,0xEC,0x50,0x48,0xC7,0x44,0x24}},
+    };
+    for (const auto& s : kSpots) {
+        if (!LooksLikeFn(reinterpret_cast<const void*>(Abs(s.va)), s.b,
+                         static_cast<int>(sizeof(s.b)))) {
+            TW_Log("gore: %s prologue mismatch @%p - runtime disabled",
+                   s.name, reinterpret_cast<const void*>(Abs(s.va)));
+            return false;
+        }
     }
 
     // Type uids.
     gUidAnim = 0;
-    if (MemOK(reinterpret_cast<const void*>(tw::kUidAnimGlobal), 4))
-        gUidAnim = *reinterpret_cast<const std::uint32_t*>(tw::kUidAnimGlobal);
+    if (MemOK(reinterpret_cast<const void*>(Abs(tw::kUidAnimGlobal)), 4))
+        gUidAnim = *reinterpret_cast<const std::uint32_t*>(Abs(tw::kUidAnimGlobal));
 
     gUidRigidBody = 0;
     if (gStringToSymbol) {
         gUidRigidBody = gStringToSymbol("default-component-RigidBody", -1);
     }
     if (!gUidRigidBody || gUidRigidBody == 0xFFFFFFFFu) {
-        if (MemOK(reinterpret_cast<const void*>(tw::kRigidBodyUidCandidate), 4))
+        if (MemOK(reinterpret_cast<const void*>(Abs(tw::kRigidBodyUidCandidate)), 4))
             gUidRigidBody =
-                *reinterpret_cast<const std::uint32_t*>(tw::kRigidBodyUidCandidate);
+                *reinterpret_cast<const std::uint32_t*>(Abs(tw::kRigidBodyUidCandidate));
     }
 
     LoadConfig();
