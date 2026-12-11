@@ -65,6 +65,11 @@ using SetVec3Fn        = void (*)(void* rb, const float* v);
 using InflateFn        = void (*)(void* rb, bool);
 using LoadBigIndexFn   = char (*)(const char* path, bool dbg, void*);
 using StringToSymbolFn = unsigned (*)(const char* name, int seed);
+// SetHealth (disasm-verified): rcx = health comp ([+0x54]=hp, [+0x78]=dead
+// flag), edx = new HP as INT, r8 forwarded to the death handler; firing it
+// at 0 on a living comp runs the normal EvtEntityDied death path.
+using SetHealthRawFn   = unsigned long long (*)(void* self, int hp, void* a3,
+                                                void* a4, unsigned long long a5);
 using SpawnDecalsFn    = unsigned long long (*)(void* self, int n);
 
 GetBoneIndexFn   gGetBoneIndex;
@@ -82,6 +87,7 @@ SetVec3Fn        gSetAngularVelocity;
 InflateFn        gInflate;
 LoadBigIndexFn   gLoadBigFileIndex;
 StringToSymbolFn gStringToSymbol;
+SetHealthRawFn   gSetHealthRaw;
 SpawnDecalsFn    gSpawnDecals;   // trampoline-provided by gore_hooks.cpp
 std::uint32_t    gUidAnim;       // AnimationComponent type uid
 std::uint32_t    gUidRigidBody;  // RigidBodyComponent type uid
@@ -961,9 +967,11 @@ bool SeverLimb(void* actor, LimbRegion region, const float impulseDir[3],
 
 void EvaluateDismember(void* victim, int dmg, bool willDie, bool isDead,
                        bool isExplosion, bool isMelee, bool isBullet,
-                       const float* hitPos, const float* hitDir, int effectBone) {
+                       const float* hitPos, const float* hitDir, int effectBone,
+                       void* healthComp) {
     if (!IsCharacterSimObject(victim) || IsProtectedTarget(victim)) return;
-    if (!willDie && !isDead) return;
+    // NOTE: no willDie/isDead early-out — GMod-style dismemberment reacts to
+    // qualifying hits on LIVING targets too; the thresholds below decide.
 
     if (gCfg.debugLog) {
         static int dbgCount = 0;
@@ -999,12 +1007,20 @@ void EvaluateDismember(void* victim, int dmg, bool willDie, bool isDead,
     const int threshold = isMelee ? gCfg.meleeThreshold : gCfg.bulletThreshold;
 
     if (region == LIMB_HEAD) {
-        if (gCfg.alwaysHeadshotKill || dmg >= threshold) {
-            SeverLimb(victim, LIMB_HEAD, hitDir, false, true);
+        if (gCfg.alwaysHeadshotKill || dmg >= threshold || willDie || isDead) {
+            const bool wasAlive = !willDie && !isDead;
+            if (SeverLimb(victim, LIMB_HEAD, hitDir, false, true) && wasAlive &&
+                healthComp && gSetHealthRaw) {
+                // Popped the head off a living target: finish it through the
+                // game's own SetHealth/EvtEntityDied path (hp = 0).
+                gSetHealthRaw(healthComp, 0, nullptr, nullptr, 0);
+            }
         }
         return;
     }
-    if (dmg >= threshold || (isDead && (isBullet || isMelee))) {
+    // Body limbs: any hit at/over the threshold severs — living targets too.
+    // Deaths and corpse hits always sever (previous behaviour preserved).
+    if (dmg >= threshold || willDie || isDead) {
         SeverLimb(victim, region, hitDir, false, true);
     }
 }
@@ -1436,7 +1452,8 @@ unsigned long long HookBulletDmg(void* mgr, void* a2, void* a3, void* a4,
                 ReleaseSRWLockExclusive(&gDismemberLock);
                 if (allow) {
                     EvaluateDismember(victim, gCfg.bulletThreshold, false, true,
-                                      false, false, true, hitPos, hitNrm, -1);
+                                      false, false, true, hitPos, hitNrm, -1,
+                                      nullptr);
                 }
             }
         }
@@ -1498,23 +1515,25 @@ unsigned long long HookHealthDmg(void* self, int damage, void* attacker,
     if (canEvaluate && self) {
         const float hpAfter = Rd<float>(self, 0x54);
         const bool killedNow = !wasAlreadyDead && (hpAfter <= 0.f);
-        if (killedNow || wasAlreadyDead) {
-            // A kill with no recorded hit position and a big damage number is
-            // an explosion / heavy blast: give it the explosion treatment.
-            const bool blast = !hasPos && dmg >= gCfg.explosionThreshold;
-            {
-                static std::atomic<int> s_evalLog{8};
-                if (s_evalLog.fetch_sub(1, std::memory_order_relaxed) > 0)
-                    TW_Log("gore: eval uid=0x%X dmg=%d killed=%d wasDead=%d bullet=%d expl=%d melee=%d hasPos=%d pos=(%.2f,%.2f,%.2f)",
-                           victim ? SimUidOf(victim) : 0u, dmg, killedNow ? 1 : 0,
-                           wasAlreadyDead ? 1 : 0, isBullet ? 1 : 0,
-                           (isExpl || blast) ? 1 : 0, isMelee ? 1 : 0,
-                           hasPos ? 1 : 0, pos[0], pos[1], pos[2]);
-            }
-            EvaluateDismember(victim, dmg, killedNow, wasAlreadyDead,
-                              isExpl || blast, isMelee, isBullet,
-                              hasPos ? pos : nullptr, dir, -1);
+        // Unlocated, non-melee/non-bullet damage above the threshold is an
+        // explosion / heavy blast: give it the explosion treatment. Bullet
+        // and melee hits always carry a cached position, so they never blast.
+        const bool blast = !hasPos && !isMelee && !isBullet &&
+                           dmg >= gCfg.explosionThreshold;
+        {
+            static std::atomic<int> s_evalLog{8};
+            if (s_evalLog.fetch_sub(1, std::memory_order_relaxed) > 0)
+                TW_Log("gore: eval uid=0x%X dmg=%d killed=%d wasDead=%d bullet=%d expl=%d melee=%d hasPos=%d pos=(%.2f,%.2f,%.2f)",
+                       victim ? SimUidOf(victim) : 0u, dmg, killedNow ? 1 : 0,
+                       wasAlreadyDead ? 1 : 0, isBullet ? 1 : 0,
+                       (isExpl || blast) ? 1 : 0, isMelee ? 1 : 0,
+                       hasPos ? 1 : 0, pos[0], pos[1], pos[2]);
         }
+        // Evaluate on EVERY qualifying hit (not just kills): thresholds
+        // inside decide whether a limb actually comes off.
+        EvaluateDismember(victim, dmg, killedNow, wasAlreadyDead,
+                          isExpl || blast, isMelee, isBullet,
+                          hasPos ? pos : nullptr, dir, -1, self);
     }
     return res;
 }
@@ -1690,6 +1709,7 @@ bool ResolveOnce() {
     gInflate       = reinterpret_cast<InflateFn>(Abs(tw::kInflateCandidate));
     gLoadBigFileIndex = reinterpret_cast<LoadBigIndexFn>(Abs(tw::kLoadBigFileIndex));
     gStringToSymbol = reinterpret_cast<StringToSymbolFn>(Abs(tw::kStringToSymbol));
+    gSetHealthRaw   = reinterpret_cast<SetHealthRawFn>(Abs(tw::kSetHealth));
 
     // Spot-check every load-bearing entry against bytes extracted from the
     // real Build-48 exe so a mismatched build disables gore instead of
